@@ -12,11 +12,13 @@ import React, {
 import seedCatalog from "@/data/catalog.json";
 import {
   type Beat,
+  type BeatSection,
   type CartItem,
   type CatalogData,
   type LicenseTier,
   type LicenseTierId,
   getBeatLicensePrice,
+  getBeatSection,
 } from "@/lib/types";
 
 export interface ResolvedCartLine {
@@ -31,6 +33,13 @@ interface MarketplaceContextValue {
   catalog: CatalogData;
   setCatalog: React.Dispatch<React.SetStateAction<CatalogData>>;
   refreshCatalog: () => Promise<void>;
+
+  // Dual-Sector Marketplace State (strictly isolated playback queues)
+  activeSection: BeatSection;
+  setActiveSection: (section: BeatSection) => void;
+  sectionBeats: Beat[];
+  urbanoCount: number;
+  rockIndieCount: number;
 
   // Persistent Audio Player
   currentBeat: Beat | null;
@@ -83,6 +92,8 @@ export function MarketplaceProvider({
   const [catalog, setCatalog] = useState<CatalogData>(
     seedCatalog as unknown as CatalogData
   );
+  const [activeSection, setActiveSectionState] =
+    useState<BeatSection>("urbano");
 
   // Audio state
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -169,6 +180,37 @@ export function MarketplaceProvider({
     [catalog.beats, licenseModalBeatId]
   );
 
+  const { sectionBeats, urbanoCount, rockIndieCount } = useMemo(() => {
+    let u = 0;
+    let r = 0;
+    const filtered: Beat[] = [];
+    for (const b of catalog.beats) {
+      const sec = getBeatSection(b);
+      if (sec === "rock-indie") r++;
+      else u++;
+      if (sec === activeSection) filtered.push(b);
+    }
+    return { sectionBeats: filtered, urbanoCount: u, rockIndieCount: r };
+  }, [catalog.beats, activeSection]);
+
+  // Switching sectors stops audio from the other sector so Trap never bleeds into Rock & Indie
+  const setActiveSection = useCallback(
+    (nextSection: BeatSection) => {
+      setActiveSectionState(nextSection);
+      if (currentBeat && getBeatSection(currentBeat) !== nextSection) {
+        if (audioRef.current) {
+          audioRef.current.pause();
+          audioRef.current.currentTime = 0;
+        }
+        setIsPlaying(false);
+        setCurrentBeatId(null);
+        setCurrentTime(0);
+        setDuration(0);
+      }
+    },
+    [currentBeat]
+  );
+
   // Sync volume/mute with <audio>
   useEffect(() => {
     if (!audioRef.current) return;
@@ -179,6 +221,9 @@ export function MarketplaceProvider({
     (beat: Beat) => {
       const audio = audioRef.current;
       if (!audio) return;
+
+      const beatSec = getBeatSection(beat);
+      setActiveSectionState(beatSec);
 
       if (currentBeatId === beat.id) {
         if (isPlaying) {
@@ -204,12 +249,22 @@ export function MarketplaceProvider({
     [currentBeatId, isPlaying, isMuted, volume]
   );
 
+  // Queue strictly isolated to the current beat's sector (or activeSection)
+  const isolatedQueue = useMemo(() => {
+    const queueSection = currentBeat
+      ? getBeatSection(currentBeat)
+      : activeSection;
+    return catalog.beats.filter(
+      (b) => Boolean(b.audioUrl) && getBeatSection(b) === queueSection
+    );
+  }, [activeSection, catalog.beats, currentBeat]);
+
   const togglePlay = useCallback(() => {
     const audio = audioRef.current;
     if (!audio) return;
 
     if (!currentBeatId) {
-      const firstAvailable = catalog.beats.find((b) => !b.soldOut);
+      const firstAvailable = isolatedQueue.find((b) => !b.soldOut);
       if (firstAvailable) playBeat(firstAvailable);
       return;
     }
@@ -221,37 +276,34 @@ export function MarketplaceProvider({
       audio.play().catch(() => {});
       setIsPlaying(true);
     }
-  }, [catalog.beats, currentBeatId, isPlaying, playBeat]);
-
-  const availableBeats = useMemo(
-    () => catalog.beats.filter((b) => Boolean(b.audioUrl)),
-    [catalog.beats]
-  );
+  }, [currentBeatId, isolatedQueue, isPlaying, playBeat]);
 
   const playNext = useCallback(() => {
-    if (availableBeats.length === 0) return;
-    const idx = availableBeats.findIndex((b) => b.id === currentBeatId);
-    const next = availableBeats[(idx + 1) % availableBeats.length];
+    if (isolatedQueue.length === 0) return;
+    const idx = isolatedQueue.findIndex((b) => b.id === currentBeatId);
+    const next = isolatedQueue[(idx + 1) % isolatedQueue.length];
     if (next) playBeat(next);
-  }, [availableBeats, currentBeatId, playBeat]);
+  }, [currentBeatId, isolatedQueue, playBeat]);
 
   const playPrev = useCallback(() => {
-    if (availableBeats.length === 0) return;
+    if (isolatedQueue.length === 0) return;
     if (audioRef.current && audioRef.current.currentTime > 3) {
       audioRef.current.currentTime = 0;
       setCurrentTime(0);
       return;
     }
-    const idx = availableBeats.findIndex((b) => b.id === currentBeatId);
-    const prevIdx =
-      idx <= 0 ? availableBeats.length - 1 : idx - 1;
-    const prev = availableBeats[prevIdx];
+    const idx = isolatedQueue.findIndex((b) => b.id === currentBeatId);
+    const prevIdx = idx <= 0 ? isolatedQueue.length - 1 : idx - 1;
+    const prev = isolatedQueue[prevIdx];
     if (prev) playBeat(prev);
-  }, [availableBeats, currentBeatId, playBeat]);
+  }, [currentBeatId, isolatedQueue, playBeat]);
 
   const seekTo = useCallback((seconds: number) => {
     if (!audioRef.current) return;
-    const clamped = Math.max(0, Math.min(seconds, audioRef.current.duration || 0));
+    const clamped = Math.max(
+      0,
+      Math.min(seconds, audioRef.current.duration || 0)
+    );
     audioRef.current.currentTime = clamped;
     setCurrentTime(clamped);
   }, []);
@@ -296,7 +348,7 @@ export function MarketplaceProvider({
       });
 
       setLicenseModalBeatId(null);
-      showToast(`"${beat.title}" (${license.shortName}) agregado al carrito`);
+      showToast(`"${beat.title}" (${license.shortName}) sumado al carrito`);
     },
     [catalog.beats, catalog.licenses, showToast]
   );
@@ -349,7 +401,6 @@ export function MarketplaceProvider({
         Math.floor(eligibleIndices.length / groupSize) * promo.freeCount;
 
       if (totalFreeEarned > 0) {
-        // Discount the lowest-priced eligible items
         const sortedCheapest = [...eligibleIndices].sort(
           (a, b) => a.line.unitPrice - b.line.unitPrice
         );
@@ -398,6 +449,11 @@ export function MarketplaceProvider({
         catalog,
         setCatalog,
         refreshCatalog,
+        activeSection,
+        setActiveSection,
+        sectionBeats,
+        urbanoCount,
+        rockIndieCount,
         currentBeat,
         isPlaying,
         currentTime,

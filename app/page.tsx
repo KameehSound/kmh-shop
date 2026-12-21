@@ -1,77 +1,92 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useMarketplace } from "@/components/MarketplaceProvider";
 import { BeatCard } from "@/components/BeatCard";
 import { ReleaseTapeCard } from "@/components/ReleaseTapeCard";
 import { FaqAccordion } from "@/components/FaqAccordion";
-import { getBeatLicensePrice } from "@/lib/types";
+import { SectorSwitcher } from "@/components/SectorSwitcher";
+import {
+  BEAT_SECTIONS_META,
+  getBeatLicensePrice,
+  getBeatSection,
+} from "@/lib/types";
 
-// 24 thick rounded crimson stereo spectrum bar heights (px) & organic timings
-const HERO_WAVE_BARS = [
-  { h: 64, dur: "1.9s", delay: "0.05s" },
-  { h: 68, dur: "1.6s", delay: "0.22s" },
-  { h: 62, dur: "2.1s", delay: "0.12s" },
-  { h: 66, dur: "1.7s", delay: "0.35s" },
-  { h: 56, dur: "1.85s", delay: "0.18s" },
-  { h: 86, dur: "1.5s", delay: "0.08s" },
-  { h: 40, dur: "2.0s", delay: "0.4s" },
-  { h: 92, dur: "1.45s", delay: "0.28s" },
-  { h: 54, dur: "1.95s", delay: "0.14s" },
-  { h: 72, dur: "1.65s", delay: "0.32s" },
-  { h: 58, dur: "1.8s", delay: "0.04s" },
-  { h: 74, dur: "1.55s", delay: "0.26s" },
-  { h: 58, dur: "1.9s", delay: "0.38s" },
-  { h: 64, dur: "1.75s", delay: "0.16s" },
-  { h: 84, dur: "1.5s", delay: "0.3s" },
-  { h: 42, dur: "2.05s", delay: "0.1s" },
-  { h: 88, dur: "1.48s", delay: "0.24s" },
-  { h: 50, dur: "1.88s", delay: "0.36s" },
-  { h: 76, dur: "1.62s", delay: "0.06s" },
-  { h: 56, dur: "1.92s", delay: "0.2s" },
-  { h: 78, dur: "1.58s", delay: "0.34s" },
-  { h: 50, dur: "1.84s", delay: "0.15s" },
-  { h: 66, dur: "1.7s", delay: "0.29s" },
-  { h: 76, dur: "1.6s", delay: "0.11s" },
+const DECK_SPECTRUM_BARS = [
+  { h: 36, dur: "1.9s", delay: "0.05s" },
+  { h: 52, dur: "1.6s", delay: "0.22s" },
+  { h: 42, dur: "2.0s", delay: "0.12s" },
+  { h: 64, dur: "1.55s", delay: "0.32s" },
+  { h: 46, dur: "1.85s", delay: "0.18s" },
+  { h: 72, dur: "1.48s", delay: "0.08s" },
+  { h: 34, dur: "2.05s", delay: "0.38s" },
+  { h: 68, dur: "1.45s", delay: "0.26s" },
+  { h: 48, dur: "1.9s", delay: "0.14s" },
+  { h: 60, dur: "1.65s", delay: "0.3s" },
+  { h: 40, dur: "1.8s", delay: "0.04s" },
+  { h: 70, dur: "1.52s", delay: "0.24s" },
+  { h: 44, dur: "1.92s", delay: "0.36s" },
+  { h: 58, dur: "1.7s", delay: "0.16s" },
+  { h: 66, dur: "1.5s", delay: "0.28s" },
+  { h: 38, dur: "1.95s", delay: "0.1s" },
+  { h: 62, dur: "1.58s", delay: "0.22s" },
+  { h: 46, dur: "1.82s", delay: "0.12s" },
 ];
 
-const STICKY_SERVICES = [
+const STUDIO_SERVICES = [
   {
+    code: "01 · INGENIERÍA",
     title: "MEZCLA & MASTERING",
     price: "$40 - $80 USD",
     description:
-      "Balance vocal milimétrico, profundidad espacial, pegada y volumen competitivo para que tu tema destaque en Spotify, Apple Music y YouTube sin perder su esencia.",
-    highlights: ["Afinación y edición vocal", "Procesamiento analógico virtual", "Master listo para tiendas"],
+      "Claridad vocal, pegada real, balance espacial y volumen competitivo para que tu lanzamiento suene sólido en Spotify, Apple Music y YouTube — tanto en producciones urbanas como en bandas y proyectos de Rock Indie.",
+    highlights: [
+      "Edición y afinación vocal detallada",
+      "Cadena híbrida y espacialidad",
+      "Master final listo para distribuidoras",
+    ],
     image: "/studio/mix-console.jpg",
     serviceParam: "Mezcla & Mastering",
-    stickyTop: "top-[88px]",
   },
   {
-    title: "BEAT PERSONALIZADO",
+    code: "02 · COMPOSICIÓN 1/1",
+    title: "INSTRUMENTAL PERSONALIZADO",
     price: "Desde $80 USD",
     description:
-      "Composición y diseño sonoro 100% desde cero guiado por tus referencias, tempo e identidad artística. Exclusividad absoluta: nadie más tendrá tu instrumental.",
-    highlights: ["Exclusivo 1 de 1", "Revisiones incluidas", "Stems WAV separados + Master"],
+      "Producción 100% desde cero guiada por tus referencias: desde guitarras, bajos orgánicos y baterías de Indie Rock hasta beats oscuros de Trap, Drill o R&B. Exclusividad total para tu proyecto.",
+    highlights: [
+      "Exclusivo 1 de 1 (solo tuyo)",
+      "Urbano o Rock & Indie a medida",
+      "Stems WAV separados + Master",
+    ],
     image: "/studio/custom-beat.jpg",
     serviceParam: "Beat Personalizado",
-    stickyTop: "top-[112px]",
   },
   {
+    code: "03 · DIRECCIÓN INTEGRAL",
     title: "PRODUCCIÓN COMPLETA",
     price: "Pack Full Single",
     description:
-      "Acompañamiento integral de principio a fin: creación del beat exclusivo, producción y dirección de voces, mezcla multipista y mastering final listo para lanzamiento.",
-    highlights: ["Dirección artística completa", "Integración vocal profunda", "Entrega lista para distribuidora"],
+      "Trabajo tu canción de punta a punta: composición del instrumental exclusivo, producción y dirección de voces, arreglos finales, mezcla multipista y mastering definitivo.",
+    highlights: [
+      "Dirección artística completa",
+      "Integración vocal desde la sesión nativa",
+      "Entrega master + instrumental + performance",
+    ],
     image: "/studio/full-production.jpg",
     serviceParam: "Producción Completa",
-    stickyTop: "top-[136px]",
   },
 ];
 
 export default function HomePage() {
   const {
     catalog,
+    activeSection,
+    setActiveSection,
+    sectionBeats,
+    urbanoCount,
+    rockIndieCount,
     currentBeat,
     isPlaying,
     playBeat,
@@ -82,23 +97,34 @@ export default function HomePage() {
   const [storeQuery, setStoreQuery] = useState("");
   const [storeGenre, setStoreGenre] = useState("TODOS");
 
-  const spotlightBeat = currentBeat || catalog.beats[0];
+  // Reset genre filter whenever user switches between Urbano and Rock & Indie
+  useEffect(() => {
+    setStoreGenre("TODOS");
+    setStoreQuery("");
+  }, [activeSection]);
+
+  const activeMeta = BEAT_SECTIONS_META[activeSection];
+
+  // Spotlight beat strictly belongs to the active sector
+  const spotlightBeat = useMemo(() => {
+    if (currentBeat && getBeatSection(currentBeat) === activeSection) {
+      return currentBeat;
+    }
+    return sectionBeats[0] || null;
+  }, [activeSection, currentBeat, sectionBeats]);
 
   const genres = useMemo(() => {
     const set = new Set<string>();
-    for (const b of catalog.beats) {
+    for (const b of sectionBeats) {
       if (b.genre) set.add(b.genre.toUpperCase());
     }
     return ["TODOS", ...Array.from(set)];
-  }, [catalog.beats]);
+  }, [sectionBeats]);
 
   const homeBeats = useMemo(() => {
     const q = storeQuery.trim().toLowerCase();
-    const filtered = catalog.beats.filter((b) => {
-      if (
-        storeGenre !== "TODOS" &&
-        b.genre.toUpperCase() !== storeGenre
-      ) {
+    const filtered = sectionBeats.filter((b) => {
+      if (storeGenre !== "TODOS" && b.genre.toUpperCase() !== storeGenre) {
         return false;
       }
       if (q) {
@@ -110,345 +136,556 @@ export default function HomePage() {
       return true;
     });
     return q || storeGenre !== "TODOS" ? filtered : filtered.slice(0, 7);
-  }, [catalog.beats, storeGenre, storeQuery]);
+  }, [sectionBeats, storeGenre, storeQuery]);
 
-  // 6 releases for "DALE PLAY" 3x2 grid
-  const dalePlayReleases = useMemo(
+  const featuredCredits = useMemo(
     () => catalog.portfolio.slice(0, 6),
     [catalog.portfolio]
   );
 
+  const heroDeckBeat =
+    (currentBeat && getBeatSection(currentBeat) === activeSection
+      ? currentBeat
+      : sectionBeats[0]) || catalog.beats[0];
+
   return (
-    <main className="bg-black text-white">
+    <main className="bg-[#06090f] text-white">
       {/* =========================================================
-          1. HERO SECTION — Stage Spotlight + Two-Tone H1 + 24-Bar Crimson Waveform
+          1. HERO — Original KAMEEH Asymmetric Studio Console Layout
       ========================================================= */}
       <section
         id="hero"
-        className="stage-spotlight-hero pt-28 pb-16 sm:pt-36 sm:pb-24"
+        className="kameeh-hero-atmosphere pt-28 pb-16 sm:pt-36 sm:pb-24 border-b border-slate-800/60"
       >
-        <div className="mx-auto flex max-w-[1120px] flex-col items-center px-5 text-center md:px-8">
-          {/* Producer Avatar Credential Pill */}
-          <div className="inline-flex max-w-full items-center gap-3 rounded-full border border-white/15 bg-white/[0.05] p-1.5 pr-4 sm:pr-5 backdrop-blur-md">
-            <img
-              src="/covers/kmh-avatar-chain.png"
-              alt="Kameeh"
-              className="h-9 w-9 sm:h-11 sm:w-11 shrink-0 rounded-full object-cover border border-white/20"
-            />
-            <span className="truncate text-xs sm:text-sm text-white/85">
-              <strong className="font-semibold text-white">Kameeh</strong>{" "}
-              · Productor, Beatmaker &amp; Mix Engineer
-            </span>
-          </div>
-
-          {/* Two-Tone Uppercase Display Headline */}
-          <h1 className="font-display-upper mt-8 text-[2.55rem] font-black tracking-tight sm:text-6xl lg:text-[4.75rem]">
-            <span className="block text-white">QUE SUENE COMO VOS.</span>
-            <span className="block text-white/48">AL NIVEL QUE BUSCÁS.</span>
-          </h1>
-
-          {/* Concise Muted Subcopy */}
-          <p className="mt-6 max-w-xl text-sm sm:text-base leading-relaxed text-white/55">
-            Beat Marketplace con licencias al instante, Mezcla y Mastering para
-            darle a tu música peso comercial real (+600.000 streams en
-            plataformas).
-          </p>
-
-          {/* Primary Crimson CTA + Outlined Project CTA */}
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
-            <a
-              href="#marketplace"
-              id="hero-explore-beats-cta"
-              className="btn-crimson rounded-full bg-[#c2021f] px-7 py-3.5 text-sm font-semibold text-white"
-            >
-              Explorar Beat Store
-            </a>
-            <Link
-              href="/contacto"
-              className="btn-outline-pill rounded-full border border-white/20 bg-white/[0.04] px-7 py-3.5 text-sm text-white"
-            >
-              Cuéntame de tu proyecto
-            </Link>
-          </div>
-
-          {/* 24-Bar Interactive Crimson Stereo Spectrum Visualizer */}
-          <button
-            type="button"
-            id="hero-waveform-trigger"
-            onClick={() => {
-              if (spotlightBeat) playBeat(spotlightBeat);
-            }}
-            aria-label={
-              isPlaying
-                ? "Pausar preview en vivo"
-                : `Escuchar beat destacado ${spotlightBeat?.title || ""}`
-            }
-            title={
-              spotlightBeat
-                ? `Click para ${isPlaying ? "pausar" : "escuchar"} "${
-                    spotlightBeat.title
-                  }"`
-                : "Escuchar catálogo"
-            }
-            className="hero-wave-group mt-14 sm:mt-16 flex h-28 w-full max-w-[1040px] cursor-pointer items-center justify-between gap-1.5 sm:gap-3 px-2"
-          >
-            {HERO_WAVE_BARS.map((bar, idx) => (
-              <span
-                key={idx}
-                style={
-                  {
-                    height: `${bar.h}px`,
-                    "--wave-dur": isPlaying ? "0.85s" : bar.dur,
-                    "--wave-delay": bar.delay,
-                  } as React.CSSProperties
-                }
-                className={`hero-wave-bar flex-1 max-w-[16px] rounded-full bg-[#c2021f] ${
-                  isPlaying ? "is-live" : ""
-                }`}
+        <div className="mx-auto grid max-w-[1160px] items-center gap-10 px-5 md:px-8 lg:grid-cols-12 lg:gap-12">
+          {/* Left Column: KAMEEH Brand Voice & Direct Sector Entry */}
+          <div className="lg:col-span-7 flex flex-col items-start text-left">
+            <div className="inline-flex max-w-full items-center gap-3 rounded-full border border-slate-700/80 bg-[#0c1424]/90 p-1.5 pr-4 backdrop-blur-md">
+              <img
+                src="/covers/kmh-avatar-chain.png"
+                alt="Kameeh"
+                className="h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-full object-cover border border-[#38bdf8]/40"
               />
-            ))}
-          </button>
+              <span className="truncate text-xs sm:text-sm text-slate-300">
+                <strong className="font-semibold text-white">Kameeh</strong> ·
+                Productor Musical &amp; Mix Engineer ·{" "}
+                <span className="text-[#7dd3fc] font-mono text-xs">
+                  +600K streams
+                </span>
+              </span>
+            </div>
 
-          <p className="mt-3 font-mono text-[11px] uppercase tracking-widest text-white/35">
-            {isPlaying && currentBeat
-              ? `● SONANDO AHORA: ${currentBeat.title} (${currentBeat.bpm} BPM)`
-              : `▶ TOCÁ LAS BARRAS PARA ESCUCHAR "${
-                  spotlightBeat?.title?.toUpperCase() || "AURA"
-                }"`}
-          </p>
+            <h1 className="font-display-upper mt-7 text-[2.35rem] font-bold tracking-tight sm:text-5xl lg:text-[3.85rem]">
+              <span className="block text-white">DOS MUNDOS SONOROS.</span>
+              <span className="block bg-gradient-to-r from-[#60a5fa] via-[#38bdf8] to-[#93c5fd] bg-clip-text text-transparent">
+                UNA MISMA FIRMA DE ESTUDIO.
+              </span>
+            </h1>
+
+            <p className="mt-5 max-w-xl text-sm sm:text-base leading-relaxed text-slate-300/85">
+              Beat Marketplace dividido en salas independientes —{" "}
+              <strong className="text-white">Urbano &amp; Trap</strong> por un
+              lado y <strong className="text-white">Rock &amp; Indie</strong>{" "}
+              por otro — para que explores y escuches de corrido sin que se
+              crucen estilos. Licencias al instante, Mezcla y Mastering.
+            </p>
+
+            {/* Direct Dual-World Jump Buttons */}
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <a
+                href="#marketplace"
+                id="hero-urbano-cta"
+                onClick={() => setActiveSection("urbano")}
+                className="btn-cobalt px-6 py-3.5 text-xs sm:text-sm"
+              >
+                Escuchar Urbano &amp; Trap ({urbanoCount})
+              </a>
+              <a
+                href="#marketplace"
+                id="hero-rock-indie-cta"
+                onClick={() => setActiveSection("rock-indie")}
+                className="btn-outline-pill border-[#38bdf8]/45 bg-[#0c1a2e]/80 px-6 py-3.5 text-xs sm:text-sm text-[#e0f2fe] hover:bg-[#0284c7]/25"
+              >
+                Sector Rock &amp; Indie{" "}
+                {rockIndieCount > 0 ? `(${rockIndieCount})` : "→"}
+              </a>
+              <Link
+                href="/contacto"
+                className="px-3 py-3 text-xs sm:text-sm font-medium text-slate-400 hover:text-white underline decoration-[#38bdf8]/60 underline-offset-4"
+              >
+                Trabajemos tu tema →
+              </Link>
+            </div>
+
+            {/* Studio Key Metrics Strip */}
+            <div className="mt-10 grid w-full max-w-lg grid-cols-3 gap-4 border-t border-slate-800/80 pt-6">
+              <div>
+                <span className="font-display-upper text-xl sm:text-2xl font-bold text-white">
+                  2 Salas
+                </span>
+                <span className="mt-0.5 block text-xs text-slate-400">
+                  Colas de audio aisladas
+                </span>
+              </div>
+              <div>
+                <span className="font-display-upper text-xl sm:text-2xl font-bold text-white">
+                  +600K
+                </span>
+                <span className="mt-0.5 block text-xs text-slate-400">
+                  Streams en plataformas
+                </span>
+              </div>
+              <div>
+                <span className="font-display-upper text-xl sm:text-2xl font-bold text-[#7dd3fc]">
+                  2+1 Gratis
+                </span>
+                <span className="mt-0.5 block text-xs text-slate-400">
+                  Automático en carrito
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: KAMEEH Dual-Channel Live Monitoring Deck */}
+          <div className="lg:col-span-5">
+            <div className="kmh-card relative overflow-hidden p-5 sm:p-6 border border-slate-700/70">
+              <div className="flex items-center justify-between gap-2 pb-4 border-b border-slate-800/90">
+                <span className="section-tag">MONITOR DE ESTUDIO</span>
+                <div className="inline-flex rounded-full bg-[#080d17] p-1 border border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => setActiveSection("urbano")}
+                    className={`rounded-full px-3 py-1 font-mono text-[10px] uppercase transition cursor-pointer ${
+                      activeSection === "urbano"
+                        ? "bg-[#2563eb] text-white font-semibold"
+                        : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    Urbano
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveSection("rock-indie")}
+                    className={`rounded-full px-3 py-1 font-mono text-[10px] uppercase transition cursor-pointer ${
+                      activeSection === "rock-indie"
+                        ? "bg-[#0284c7] text-white font-semibold"
+                        : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    Rock Indie
+                  </button>
+                </div>
+              </div>
+
+              {activeSection === "rock-indie" && rockIndieCount === 0 ? (
+                <div className="py-7 text-left space-y-4">
+                  <span className="inline-block rounded-full bg-[#0284c7]/20 border border-[#38bdf8]/35 px-3 py-1 font-mono text-[11px] text-[#7dd3fc]">
+                    SALA ROCK &amp; INDIE · CERO TRAP
+                  </span>
+                  <h2 className="font-display-upper text-2xl font-bold text-white">
+                    Guitarras reales, bajos orgánicos y baterías vivas.
+                  </h2>
+                  <p className="text-xs sm:text-sm leading-relaxed text-slate-400">
+                    Este sector está separado del catálogo urbano para que
+                    escuches únicamente Indie Rock, Alt Rock y Post-Punk.
+                    Próximos instrumentales en subida — o encargá el tuyo 1 a 1.
+                  </p>
+                  <div className="flex flex-wrap gap-2.5 pt-1">
+                    <Link
+                      href="/contacto?servicio=Beat%20Personalizado%20(Rock%20%2F%20Indie)"
+                      className="btn-cobalt px-5 py-2.5 text-xs"
+                    >
+                      Encargar Rock &amp; Indie a medida →
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setActiveSection("urbano")}
+                      className="btn-outline-pill px-4 py-2.5 text-xs cursor-pointer"
+                    >
+                      Oír sala Urbano ({urbanoCount})
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                heroDeckBeat && (
+                  <div className="mt-5 space-y-5">
+                    <div className="flex items-center gap-4">
+                      <button
+                        type="button"
+                        onClick={() => playBeat(heroDeckBeat)}
+                        aria-label={`Reproducir ${heroDeckBeat.title}`}
+                        className="group relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-slate-700 cursor-pointer"
+                      >
+                        <img
+                          src={heroDeckBeat.coverUrl}
+                          alt={heroDeckBeat.title}
+                          className="h-full w-full object-cover transition group-hover:scale-105"
+                        />
+                        <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-white group-hover:bg-[#2563eb]/80 transition">
+                          {currentBeat?.id === heroDeckBeat.id && isPlaying
+                            ? "❚❚"
+                            : "▶"}
+                        </span>
+                      </button>
+                      <div className="min-w-0 flex-1">
+                        <span className="font-mono text-[10px] uppercase tracking-widest text-[#7dd3fc]">
+                          {isPlaying && currentBeat?.id === heroDeckBeat.id
+                            ? "● SONANDO EN SALA"
+                            : `${activeMeta.code} · DESTACADO`}
+                        </span>
+                        <h2 className="font-display-upper truncate text-2xl font-bold text-white mt-0.5">
+                          {heroDeckBeat.title}
+                        </h2>
+                        <p className="text-xs text-slate-400 mt-0.5">
+                          {heroDeckBeat.genre} · {heroDeckBeat.bpm} BPM ·{" "}
+                          {heroDeckBeat.key}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Interactive Cobalt/Cyan Spectrum Trigger */}
+                    <button
+                      type="button"
+                      id="hero-waveform-trigger"
+                      onClick={() => playBeat(heroDeckBeat)}
+                      aria-label={
+                        isPlaying
+                          ? "Pausar preview"
+                          : `Escuchar ${heroDeckBeat.title}`
+                      }
+                      className="flex h-20 w-full cursor-pointer items-center justify-between gap-1.5 rounded-xl bg-[#070c16] border border-slate-800/90 px-4 py-3"
+                    >
+                      {DECK_SPECTRUM_BARS.map((bar, idx) => (
+                        <span
+                          key={idx}
+                          style={
+                            {
+                              height: `${bar.h}px`,
+                              "--wave-dur": isPlaying ? "0.8s" : bar.dur,
+                              "--wave-delay": bar.delay,
+                            } as React.CSSProperties
+                          }
+                          className={`hero-wave-bar flex-1 max-w-[10px] rounded-full ${
+                            isPlaying && currentBeat?.id === heroDeckBeat.id
+                              ? "is-live"
+                              : ""
+                          }`}
+                        />
+                      ))}
+                    </button>
+
+                    <div className="flex items-center justify-between gap-3 pt-1">
+                      <span className="font-mono text-[11px] text-slate-400">
+                        {isPlaying && currentBeat
+                          ? `Reproduciendo ${currentBeat.title}`
+                          : "Tocá el espectro para escuchar"}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => openLicenseModal(heroDeckBeat)}
+                        className="btn-outline-pill px-4 py-2 text-xs font-semibold cursor-pointer"
+                      >
+                        Ver licencias →
+                      </button>
+                    </div>
+                  </div>
+                )
+              )}
+            </div>
+          </div>
         </div>
       </section>
 
       {/* =========================================================
-          2. INTEGRATED BEAT MARKETPLACE CONSOLE (#marketplace)
+          2. DUAL-SECTOR BEAT MARKETPLACE (#marketplace)
       ========================================================= */}
       <section id="marketplace" className="py-20 sm:py-28">
-        <div className="mx-auto max-w-[1120px] px-5 md:px-8">
-          {/* Section Header */}
-          <div className="text-center">
-            <span className="section-dash" />
-            <h2 className="font-display-upper mt-4 text-3xl font-bold sm:text-5xl">
-              <span className="text-white">BEAT MARKETPLACE. </span>
-              <span className="text-white/48">LISTO PARA GRABAR.</span>
-            </h2>
-            <p className="mx-auto mt-3 max-w-lg text-sm sm:text-base text-white/50">
-              Escuchá en alta definición, elegí tu licencia (MP3, WAV, Stems o
-              Exclusiva) y combiná 3 beats con la{" "}
-              <strong className="text-white">Promo 2+1 Gratis</strong>.
+        <div className="mx-auto max-w-[1160px] px-5 md:px-8">
+          {/* Header */}
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+            <div>
+              <span className="section-tag">BEAT MARKETPLACE</span>
+              <h2 className="font-display-upper mt-3 text-3xl font-bold sm:text-5xl">
+                <span className="text-white">ELEGÍ TU SECTOR. </span>
+                <span className="text-slate-400">SIN MEZCLAR ESTILOS.</span>
+              </h2>
+            </div>
+            <p className="max-w-md text-sm text-slate-400">
+              Seleccioná <strong className="text-white">Urbano &amp; Trap</strong>{" "}
+              o <strong className="text-white">Rock &amp; Indie</strong>. Las
+              licencias son instantáneas y podés combinar 3 beats con la{" "}
+              <strong className="text-[#7dd3fc]">Promo 2+1 Gratis</strong>.
             </p>
           </div>
 
+          {/* Dual-Sector Selector */}
+          <SectorSwitcher />
+
           {/* Studio Console Wrapper */}
-          <div className="mt-12 rounded-[20px] bg-[#0d0d0d] border border-white/12 p-4 sm:p-6 md:p-8 shadow-[0_24px_64px_rgba(0,0,0,0.9)]">
-            {/* Active Spotlight Deck inside Console */}
-            {spotlightBeat && (
-              <div className="crivas-card mb-6 p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                <div className="flex items-center gap-4 sm:gap-5">
-                  <button
-                    type="button"
-                    onClick={() => playBeat(spotlightBeat)}
-                    aria-label={`Reproducir ${spotlightBeat.title}`}
-                    className="group relative h-20 w-20 sm:h-24 sm:w-24 shrink-0 overflow-hidden rounded-[10px] border border-white/15 cursor-pointer"
+          <div className="mt-7 rounded-[22px] bg-[#0a101c] border border-slate-800/90 p-4 sm:p-6 md:p-8 shadow-[0_24px_64px_rgba(0,0,0,0.75)]">
+            {sectionBeats.length === 0 ? (
+              /* Dedicated Isolated Empty State for Rock & Indie (until uploaded in /admin) */
+              <div className="kmh-card p-8 sm:p-12 text-center max-w-2xl mx-auto my-4">
+                <span className="inline-flex items-center gap-2 rounded-full bg-[#0284c7]/20 border border-[#38bdf8]/40 px-3.5 py-1 font-mono text-xs text-[#7dd3fc]">
+                  ● {activeMeta.code} · {activeMeta.label.toUpperCase()}
+                </span>
+                <h3 className="font-display-upper mt-4 text-2xl sm:text-3xl font-bold text-white">
+                  SALA EXCLUSIVA DE {activeMeta.label.toUpperCase()}
+                </h3>
+                <p className="mt-3 text-sm sm:text-base leading-relaxed text-slate-400">
+                  Esta sala está 100% aislada del catálogo de Trap para que
+                  escuches únicamente instrumentales con guitarras, bajos
+                  orgánicos y baterías de Rock &amp; Indie. Estoy terminando de
+                  masterizar la nueva tanda para subir acá.
+                </p>
+                <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+                  <Link
+                    href="/contacto?servicio=Beat%20Personalizado%20(Rock%20%2F%20Indie)"
+                    className="btn-cobalt px-6 py-3 text-xs sm:text-sm"
                   >
-                    <img
-                      src={spotlightBeat.coverUrl}
-                      alt={spotlightBeat.title}
-                      className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                    />
-                    <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-lg text-white group-hover:bg-[#c2021f]/80 transition">
-                      {currentBeat?.id === spotlightBeat.id && isPlaying
-                        ? "❚❚"
-                        : "▶"}
-                    </span>
-                  </button>
-
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-full bg-[#c2021f] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
-                        {currentBeat ? "Seleccionado" : "Beat Destacado"}
-                      </span>
-                      {catalog.promo?.enabled && (
-                        <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white/80">
-                          Promo {catalog.promo.buyCount}+
-                          {catalog.promo.freeCount} Gratis
-                        </span>
-                      )}
-                    </div>
-                    <h3 className="font-display-upper mt-2 text-2xl sm:text-3xl font-black text-white">
-                      {spotlightBeat.title}
-                    </h3>
-                    <p className="mt-0.5 text-xs sm:text-sm text-white/50">
-                      {spotlightBeat.genre} · {spotlightBeat.bpm} BPM ·{" "}
-                      {spotlightBeat.key}
-                    </p>
-                  </div>
+                    Encargar instrumental Rock &amp; Indie a medida →
+                  </Link>
+                  <Link
+                    href="/admin"
+                    className="btn-outline-pill px-5 py-3 text-xs sm:text-sm"
+                  >
+                    Subir beats en Admin
+                  </Link>
                 </div>
+              </div>
+            ) : (
+              <>
+                {/* Active Spotlight Deck inside Console */}
+                {spotlightBeat && (
+                  <div className="kmh-card mb-6 p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                    <div className="flex items-center gap-4 sm:gap-5">
+                      <button
+                        type="button"
+                        onClick={() => playBeat(spotlightBeat)}
+                        aria-label={`Reproducir ${spotlightBeat.title}`}
+                        className="group relative h-20 w-20 sm:h-24 sm:w-24 shrink-0 overflow-hidden rounded-[12px] border border-slate-700 cursor-pointer"
+                      >
+                        <img
+                          src={spotlightBeat.coverUrl}
+                          alt={spotlightBeat.title}
+                          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                        />
+                        <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-lg text-white group-hover:bg-[#2563eb]/85 transition">
+                          {currentBeat?.id === spotlightBeat.id && isPlaying
+                            ? "❚❚"
+                            : "▶"}
+                        </span>
+                      </button>
 
-                {/* Quick Inline License Adders */}
-                <div className="flex flex-col sm:items-end gap-2.5">
-                  <span className="mono-label text-[10px] text-white/40">
-                    COMPRA RÁPIDA DE LICENCIA ({spotlightBeat.title.toUpperCase()})
-                  </span>
-                  <div className="flex flex-wrap gap-2">
-                    {catalog.licenses.map((tier) => {
-                      const price = getBeatLicensePrice(spotlightBeat, tier);
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-full bg-[#2563eb] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                            {activeMeta.shortLabel} ·{" "}
+                            {currentBeat?.id === spotlightBeat.id
+                              ? "Sonando"
+                              : "Destacado"}
+                          </span>
+                          {catalog.promo?.enabled && (
+                            <span className="rounded-full bg-slate-800/90 border border-slate-700 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#7dd3fc]">
+                              Promo {catalog.promo.buyCount}+
+                              {catalog.promo.freeCount} Gratis
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="font-display-upper mt-2 text-2xl sm:text-3xl font-bold text-white">
+                          {spotlightBeat.title}
+                        </h3>
+                        <p className="mt-0.5 text-xs sm:text-sm text-slate-400">
+                          {spotlightBeat.genre} · {spotlightBeat.bpm} BPM ·{" "}
+                          {spotlightBeat.key}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Quick Inline License Adders */}
+                    <div className="flex flex-col sm:items-end gap-2.5">
+                      <span className="mono-label text-[10px] text-slate-400">
+                        LICENCIA RÁPIDA ({spotlightBeat.title.toUpperCase()})
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        {catalog.licenses.map((tier) => {
+                          const price = getBeatLicensePrice(spotlightBeat, tier);
+                          return (
+                            <button
+                              key={tier.id}
+                              type="button"
+                              onClick={() =>
+                                addToCart(spotlightBeat.id, tier.id)
+                              }
+                              className="rounded-full bg-[#151f32] hover:bg-[#2563eb] border border-slate-700/80 hover:border-[#38bdf8] px-3.5 py-2 text-xs font-semibold text-white transition cursor-pointer"
+                            >
+                              + {tier.shortName} · ${price}
+                            </button>
+                          );
+                        })}
+                        <button
+                          type="button"
+                          onClick={() => openLicenseModal(spotlightBeat)}
+                          className="text-xs text-[#7dd3fc] hover:text-white underline underline-offset-4 px-2 py-2 cursor-pointer"
+                        >
+                          Comparar términos
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Search + Sector Genre Filter Bar */}
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-5">
+                  <div className="flex flex-wrap gap-1.5">
+                    {genres.map((g) => {
+                      const active = storeGenre === g;
                       return (
                         <button
-                          key={tier.id}
+                          key={g}
                           type="button"
-                          onClick={() => addToCart(spotlightBeat.id, tier.id)}
-                          className="rounded-full bg-[#1e1e1e] hover:bg-white hover:text-black border border-white/12 px-3.5 py-2 text-xs font-semibold text-white transition cursor-pointer"
+                          onClick={() => setStoreGenre(g)}
+                          className={`rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-wider transition cursor-pointer ${
+                            active
+                              ? "bg-[#2563eb] text-white shadow-[0_0_16px_rgba(37,99,235,0.45)]"
+                              : "bg-[#0f1728] text-slate-400 border border-slate-800 hover:text-white"
+                          }`}
                         >
-                          + {tier.shortName} · ${price}
+                          {g}
                         </button>
                       );
                     })}
-                    <button
-                      type="button"
-                      onClick={() => openLicenseModal(spotlightBeat)}
-                      className="text-xs text-white/55 hover:text-white underline underline-offset-4 px-2 py-2 cursor-pointer"
+                  </div>
+
+                  <div className="relative w-full md:w-72">
+                    <input
+                      type="search"
+                      value={storeQuery}
+                      onChange={(e) => setStoreQuery(e.target.value)}
+                      placeholder={`Buscar en ${activeMeta.label}...`}
+                      className="w-full rounded-full bg-[#0f1728] border border-slate-800 pl-9 pr-4 py-2 text-xs text-white placeholder:text-slate-500 focus:border-[#38bdf8] focus:outline-none"
+                    />
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      className="pointer-events-none absolute left-3.5 top-2.5 h-3.5 w-3.5 text-slate-500"
                     >
-                      Comparar términos
-                    </button>
+                      <circle cx="11" cy="11" r="7" />
+                      <path d="m20 20-3.5-3.5" />
+                    </svg>
                   </div>
                 </div>
-              </div>
+
+                {/* Tracklist */}
+                <div className="space-y-2.5">
+                  {homeBeats.map((beat, idx) => (
+                    <BeatCard
+                      key={beat.id}
+                      beat={beat}
+                      index={idx}
+                      variant="row"
+                    />
+                  ))}
+                </div>
+
+                {/* Full Store Link */}
+                <div className="mt-7 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-800/80 pt-6">
+                  <p className="text-xs text-slate-400">
+                    Pagos en ARS por{" "}
+                    <strong className="text-slate-200">Mercado Pago</strong> o
+                    en USD por{" "}
+                    <strong className="text-slate-200">PayPal</strong> · Entrega
+                    sin marcas de voz.
+                  </p>
+                  <Link
+                    href={`/beats?sector=${activeSection}`}
+                    className="btn-cobalt px-6 py-3 text-xs sm:text-sm"
+                  >
+                    Ver todo {activeMeta.label} ({sectionBeats.length}) →
+                  </Link>
+                </div>
+              </>
             )}
-
-            {/* Search + Genre Filter Bar */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-5">
-              <div className="flex flex-wrap gap-1.5">
-                {genres.map((g) => {
-                  const active = storeGenre === g;
-                  return (
-                    <button
-                      key={g}
-                      type="button"
-                      onClick={() => setStoreGenre(g)}
-                      className={`rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-wider transition cursor-pointer ${
-                        active
-                          ? "bg-white text-black"
-                          : "bg-[#141414] text-white/55 border border-white/10 hover:text-white"
-                      }`}
-                    >
-                      {g}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="relative w-full md:w-72">
-                <input
-                  type="search"
-                  value={storeQuery}
-                  onChange={(e) => setStoreQuery(e.target.value)}
-                  placeholder="Buscar beat, BPM o tonalidad..."
-                  className="w-full rounded-full bg-[#141414] border border-white/12 pl-9 pr-4 py-2 text-xs text-white placeholder:text-white/35 focus:border-white/35 focus:outline-none"
-                />
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  className="pointer-events-none absolute left-3.5 top-2.5 h-3.5 w-3.5 text-white/40"
-                >
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="m20 20-3.5-3.5" />
-                </svg>
-              </div>
-            </div>
-
-            {/* Tracklist */}
-            <div className="space-y-2.5">
-              {homeBeats.map((beat, idx) => (
-                <BeatCard key={beat.id} beat={beat} index={idx} variant="row" />
-              ))}
-            </div>
-
-            {/* Full Store Link */}
-            <div className="mt-7 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-white/10 pt-6">
-              <p className="text-xs text-white/45">
-                Pagos en ARS por <strong className="text-white/80">Mercado Pago</strong> o
-                en USD por <strong className="text-white/80">PayPal</strong> · Entrega
-                sin marcas de voz.
-              </p>
-              <Link
-                href="/beats"
-                className="btn-crimson px-6 py-3 text-xs sm:text-sm"
-              >
-                Abrir Catálogo Completo ({catalog.beats.length} Beats) →
-              </Link>
-            </div>
           </div>
         </div>
       </section>
 
       {/* =========================================================
-          3. STICKY STACKING STUDIO SERVICES (#services — Crivas Choreography)
+          3. STUDIO SERVICES (#services)
       ========================================================= */}
-      <section id="services" className="py-20 sm:py-28">
-        <div className="mx-auto max-w-[1120px] px-5 md:px-8">
-          <div className="text-center mb-14">
-            <span className="section-dash" />
-            <h2 className="font-display-upper mt-4 text-3xl font-bold sm:text-5xl">
-              <span className="text-white">¿QUÉ NECESITA </span>
-              <span className="text-white/48">TU CANCIÓN?</span>
-            </h2>
+      <section
+        id="services"
+        className="py-20 sm:py-28 border-t border-slate-900"
+      >
+        <div className="mx-auto max-w-[1160px] px-5 md:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-14">
+            <div>
+              <span className="section-tag">ESTUDIO &amp; INGENIERÍA</span>
+              <h2 className="font-display-upper mt-3 text-3xl font-bold sm:text-5xl">
+                <span className="text-white">SERVICIOS PARA </span>
+                <span className="text-slate-400">TU PRÓXIMO TEMA.</span>
+              </h2>
+            </div>
+            <Link
+              href="/services"
+              className="text-sm font-medium text-[#7dd3fc] hover:text-white underline underline-offset-4"
+            >
+              Ver detalle completo de servicios →
+            </Link>
           </div>
 
-          {/* Sticky Stacking Cards Container */}
-          <div className="space-y-8 pb-8">
-            {STICKY_SERVICES.map((srv) => (
+          <div className="grid gap-7 lg:grid-cols-3">
+            {STUDIO_SERVICES.map((srv) => (
               <article
                 key={srv.title}
-                className={`crivas-card bg-[#141414] rounded-[15px] border border-white/12 md:sticky ${srv.stickyTop} grid items-center gap-8 p-6 sm:p-9 lg:grid-cols-12 transition`}
+                className="kmh-card flex flex-col justify-between overflow-hidden p-6 transition hover:border-[#38bdf8]/45"
               >
-                <div className="lg:col-span-6 flex flex-col items-start">
-                  <span className="section-dash" />
-                  <div className="mt-4 flex flex-wrap items-baseline gap-3">
-                    <h3 className="font-display-upper text-2xl sm:text-3xl font-bold text-white">
-                      {srv.title}
-                    </h3>
-                    <span className="rounded-full bg-white/[0.07] px-3 py-0.5 font-mono text-xs text-white/80">
-                      {srv.price}
-                    </span>
-                  </div>
-
-                  <p className="mt-4 text-sm sm:text-base leading-relaxed text-white/55">
-                    {srv.description}
-                  </p>
-
-                  <ul className="mt-5 flex flex-wrap gap-2">
-                    {srv.highlights.map((h) => (
-                      <li
-                        key={h}
-                        className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-xs text-white/70"
-                      >
-                        {h}
-                      </li>
-                    ))}
-                  </ul>
-
-                  <Link
-                    href={`/contacto?servicio=${encodeURIComponent(
-                      srv.serviceParam
-                    )}`}
-                    className="btn-outline-pill mt-7 inline-flex items-center gap-2 px-6 py-2.5 text-sm"
-                  >
-                    <span>Contactar</span>
-                    <span>→</span>
-                  </Link>
-                </div>
-
-                <div className="lg:col-span-6">
-                  <div className="aspect-[16/9] w-full overflow-hidden rounded-[8px] bg-black border border-white/10">
+                <div>
+                  <div className="aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#070b14] border border-slate-800 mb-6">
                     <img
                       src={srv.image}
                       alt={srv.title}
                       className="h-full w-full object-cover"
                     />
                   </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[11px] uppercase tracking-widest text-[#7dd3fc]">
+                      {srv.code}
+                    </span>
+                    <span className="rounded-full bg-slate-900 border border-slate-800 px-3 py-0.5 font-mono text-xs text-slate-200">
+                      {srv.price}
+                    </span>
+                  </div>
+
+                  <h3 className="font-display-upper mt-3 text-2xl font-bold text-white">
+                    {srv.title}
+                  </h3>
+
+                  <p className="mt-3 text-sm leading-relaxed text-slate-400">
+                    {srv.description}
+                  </p>
+
+                  <ul className="mt-5 space-y-2 border-t border-slate-800/80 pt-4 text-xs text-slate-300">
+                    {srv.highlights.map((h) => (
+                      <li key={h} className="flex items-center gap-2">
+                        <span className="text-[#38bdf8] font-bold">✓</span>
+                        <span>{h}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
+
+                <Link
+                  href={`/contacto?servicio=${encodeURIComponent(
+                    srv.serviceParam
+                  )}`}
+                  className="btn-outline-pill mt-7 w-full py-3 text-xs sm:text-sm font-semibold"
+                >
+                  Consultar por {srv.title.split(" ")[0]} →
+                </Link>
               </article>
             ))}
           </div>
@@ -456,37 +693,35 @@ export default function HomePage() {
       </section>
 
       {/* =========================================================
-          4. "DALE PLAY" CREDITS SHOWCASE (#work — Tilted Glass Tape Cards)
+          4. CREDITS SHOWCASE (#work)
       ========================================================= */}
-      <section id="work" className="py-20 sm:py-28">
-        <div className="mx-auto max-w-[1120px] px-5 md:px-8">
-          {/* Asymmetric Split Header */}
-          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end mb-14">
+      <section id="work" className="py-20 sm:py-28 border-t border-slate-900">
+        <div className="mx-auto max-w-[1160px] px-5 md:px-8">
+          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end mb-12">
             <div>
-              <span className="section-dash" />
-              <h2 className="font-display-upper mt-4 text-3xl font-bold sm:text-5xl">
-                <span className="text-white">DALE PLAY. </span>
-                <span className="text-white/48">+600K STREAMS.</span>
+              <span className="section-tag">CRÉDITOS OFICIALES</span>
+              <h2 className="font-display-upper mt-3 text-3xl font-bold sm:text-5xl">
+                <span className="text-white">TRABAJOS PUBLICADOS. </span>
+                <span className="text-slate-400">+600K STREAMS.</span>
               </h2>
             </div>
 
             <div className="max-w-md">
-              <p className="text-sm sm:text-base leading-relaxed text-white/50">
-                Algunos de los proyectos oficiales en los que participé en
-                producción de beat, mezcla y mastering.
+              <p className="text-sm leading-relaxed text-slate-400">
+                Lanzamientos reales en los que trabajé desde la producción del
+                instrumental hasta la mezcla y el mastering final.
               </p>
               <Link
                 href="/portfolio"
-                className="mt-2 inline-block text-sm font-medium text-white underline decoration-[#c2021f] underline-offset-4 hover:text-white/80"
+                className="mt-2 inline-block text-sm font-medium text-[#7dd3fc] underline decoration-[#2563eb] underline-offset-4 hover:text-white"
               >
-                Ver los {catalog.portfolio.length} trabajos publicados →
+                Explorar los {catalog.portfolio.length} créditos publicados →
               </Link>
             </div>
           </div>
 
-          {/* 3x2 Release Grid with Tilted Frosted-Glass Tape Labels */}
-          <div className="grid gap-x-7 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-            {dalePlayReleases.map((item) => (
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {featuredCredits.map((item) => (
               <ReleaseTapeCard key={item.id} item={item} />
             ))}
           </div>
@@ -494,15 +729,15 @@ export default function HomePage() {
       </section>
 
       {/* =========================================================
-          5. TWO-TONE FAQ ACCORDION (#faq)
+          5. FAQ (#faq)
       ========================================================= */}
-      <section id="faq" className="py-20 sm:py-28">
-        <div className="mx-auto max-w-[1120px] px-5 md:px-8">
+      <section id="faq" className="py-20 sm:py-28 border-t border-slate-900">
+        <div className="mx-auto max-w-[1160px] px-5 md:px-8">
           <div className="text-center mb-12">
-            <span className="section-dash" />
-            <h2 className="font-display-upper mt-4 text-3xl font-bold sm:text-5xl">
-              <span className="text-white">¿TIENES </span>
-              <span className="text-white/48">PREGUNTAS?</span>
+            <span className="section-tag">DUDAS FRECUENTES</span>
+            <h2 className="font-display-upper mt-3 text-3xl font-bold sm:text-5xl">
+              <span className="text-white">TODO CLARO </span>
+              <span className="text-slate-400">ANTES DE GRABAR.</span>
             </h2>
           </div>
 
@@ -511,32 +746,32 @@ export default function HomePage() {
       </section>
 
       {/* =========================================================
-          6. STAGE SPOTLIGHT CLOSING CTA
+          6. CLOSING CTA
       ========================================================= */}
-      <section className="stage-spotlight-closing py-28 sm:py-36">
-        <div className="mx-auto flex max-w-[920px] flex-col items-center px-5 text-center md:px-8">
-          <span className="section-dash" />
-          <h2 className="font-display-upper mt-6 text-2xl font-bold leading-tight sm:text-4xl lg:text-[2.75rem]">
+      <section className="kameeh-closing-atmosphere py-24 sm:py-32 border-t border-slate-800/70">
+        <div className="mx-auto flex max-w-[880px] flex-col items-center px-5 text-center md:px-8">
+          <span className="section-tag">ESTUDIO ABIERTO</span>
+          <h2 className="font-display-upper mt-5 text-2xl font-bold leading-tight sm:text-4xl lg:text-[2.75rem]">
             <span className="text-white">
-              QUIERO ESCUCHAR LO QUE ESTÁS CREANDO,{" "}
+              ¿TENÉS UNA MAQUETA DE ROCK INDIE O UN TEMA URBANO{" "}
             </span>
-            <span className="text-white/48">
-              CUÉNTAME LO QUE TE GUSTARÍA LOGRAR.
+            <span className="text-slate-400">
+              PARA LLEVAR AL ESTÁNDAR DE LANZAMIENTO?
             </span>
           </h2>
 
           <div className="mt-9 flex flex-wrap justify-center gap-3.5">
             <Link
               href="/contacto"
-              className="btn-crimson px-9 py-3.5 text-sm sm:text-base"
+              className="btn-cobalt px-9 py-3.5 text-sm sm:text-base"
             >
-              Contáctame
+              Hablemos de tu proyecto
             </Link>
             <Link
               href="/beats"
               className="btn-outline-pill px-8 py-3.5 text-sm sm:text-base"
             >
-              Ir al Beat Store
+              Abrir Beat Store
             </Link>
           </div>
         </div>

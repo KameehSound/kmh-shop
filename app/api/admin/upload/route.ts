@@ -1,9 +1,11 @@
 import fs from "fs/promises";
 import path from "path";
 import { NextResponse } from "next/server";
+import { put } from "@vercel/blob";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import {
   commitFileToGitHub,
+  isBlobStorageConfigured,
   isGitHubSyncConfigured,
 } from "@/lib/server-catalog";
 
@@ -44,10 +46,25 @@ export async function POST(request: Request) {
     const safeName = sanitizeFilename(file.name);
     const relPublicPath = `public/${folder}/${safeName}`;
     const absPublicPath = path.join(process.cwd(), relPublicPath);
-    const publicUrl = `/${folder}/${safeName}`;
+
+    // 1. Prefer Vercel Blob in cloud production (instant CDN URL, no redeploy wait)
+    if (isBlobStorageConfigured()) {
+      const blob = await put(`${folder}/${safeName}`, file, {
+        access: "public",
+        addRandomSuffix: true,
+        contentType: file.type || undefined,
+      });
+      return NextResponse.json({
+        ok: true,
+        url: blob.url,
+        filename: safeName,
+        mode: "blob",
+      });
+    }
 
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
+    const publicUrl = `/${folder}/${safeName}`;
 
     let savedLocal = false;
     let savedGitHub = false;
@@ -72,7 +89,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "No se pudo escribir el archivo en disco. En despliegues serverless configurá GITHUB_TOKEN o pegá una URL externa.",
+            "En Vercel activá 'Vercel Blob' con 1 clic en la pestaña Storage del proyecto para subir audios y portadas sin tokens manuales.",
         },
         { status: 500 }
       );
@@ -82,6 +99,7 @@ export async function POST(request: Request) {
       ok: true,
       url: publicUrl,
       filename: safeName,
+      mode: savedGitHub ? "github" : "local",
     });
   } catch (error) {
     const message =

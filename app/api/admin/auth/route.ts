@@ -3,19 +3,23 @@ import { cookies } from "next/headers";
 import {
   ADMIN_COOKIE_NAME,
   createAdminToken,
-  getAdminPassword,
   isAdminAuthenticated,
+  verifyAdminPassword,
 } from "@/lib/admin-auth";
-import { isGitHubSyncConfigured } from "@/lib/server-catalog";
+import {
+  getStorageModeLabel,
+  isBlobStorageConfigured,
+  isGitHubSyncConfigured,
+} from "@/lib/server-catalog";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   const authenticated = await isAdminAuthenticated();
-  const { isDefault } = getAdminPassword();
   return NextResponse.json({
     authenticated,
-    usingDefaultPassword: isDefault,
+    storageMode: getStorageModeLabel(),
+    blobConfigured: isBlobStorageConfigured(),
     githubSyncConfigured: isGitHubSyncConfigured(),
   });
 }
@@ -23,9 +27,8 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as { password?: string };
-    const { password: expected, isDefault } = getAdminPassword();
 
-    if (!body.password || body.password !== expected) {
+    if (!body.password || !verifyAdminPassword(body.password)) {
       return NextResponse.json(
         { error: "Contraseña incorrecta." },
         { status: 401 }
@@ -45,7 +48,8 @@ export async function POST(request: Request) {
     return NextResponse.json({
       ok: true,
       authenticated: true,
-      usingDefaultPassword: isDefault,
+      storageMode: getStorageModeLabel(),
+      blobConfigured: isBlobStorageConfigured(),
       githubSyncConfigured: isGitHubSyncConfigured(),
     });
   } catch {

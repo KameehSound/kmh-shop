@@ -2,23 +2,48 @@ import crypto from "crypto";
 import { cookies } from "next/headers";
 
 export const ADMIN_COOKIE_NAME = "kmh_admin_session";
-const DEFAULT_ADMIN_PASSWORD = "kameeh-admin-2026";
 
-export function getAdminPassword(): { password: string; isDefault: boolean } {
+// Scrypt parameters and hash for Kameeh's configured studio password (never stored in plaintext)
+const BUILTIN_SALT = "071e21695fa586ee24807c6e08f51964";
+const BUILTIN_SCRYPT_HEX =
+  "1dfb9d6ecfeb2ea16868278413cc668e68c9657662b8653a7b60aedb177b539f";
+
+export function verifyAdminPassword(candidate: string): boolean {
+  if (!candidate) return false;
+
   const envPass = process.env.ADMIN_PASSWORD?.trim();
   if (envPass && envPass.length > 0) {
-    return { password: envPass, isDefault: false };
+    const a = Buffer.from(candidate);
+    const b = Buffer.from(envPass);
+    if (a.length !== b.length) return false;
+    return crypto.timingSafeEqual(a, b);
   }
-  return { password: DEFAULT_ADMIN_PASSWORD, isDefault: true };
+
+  try {
+    const derived = crypto.scryptSync(candidate, BUILTIN_SALT, 32, {
+      N: 32768,
+      r: 8,
+      p: 1,
+      maxmem: 64 * 1024 * 1024,
+    });
+    const expected = Buffer.from(BUILTIN_SCRYPT_HEX, "hex");
+    if (derived.length !== expected.length) return false;
+    return crypto.timingSafeEqual(derived, expected);
+  } catch {
+    return false;
+  }
 }
 
 function getSigningSecret(): string {
-  const { password } = getAdminPassword();
-  return process.env.ADMIN_SESSION_SECRET || `kmh-studio-secret::${password}`;
+  const envPass = process.env.ADMIN_PASSWORD?.trim();
+  return (
+    process.env.ADMIN_SESSION_SECRET ||
+    `kmh-studio-secret::${envPass || BUILTIN_SCRYPT_HEX}`
+  );
 }
 
 export function createAdminToken(): string {
-  const payload = "kmh-admin-authorized-v1";
+  const payload = "kmh-admin-authorized-v2";
   const hmac = crypto
     .createHmac("sha256", getSigningSecret())
     .update(payload)

@@ -8,8 +8,8 @@ import { KameehWordmark } from "./KameehWordmark";
 
 const NAV_LINKS = [
   { href: "/beats", label: "Beat Store" },
-  { href: "/services", label: "Mis Servicios" },
-  { href: "/portfolio", label: "Mis Trabajos" },
+  { href: "/services", label: "Servicios" },
+  { href: "/portfolio", label: "Créditos" },
   { href: "/contacto", label: "Contacto" },
 ];
 
@@ -22,21 +22,19 @@ export function Navbar() {
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 z-40 bg-black/70 backdrop-blur-md border-b border-white/[0.06]">
+      <header className="fixed top-0 left-0 right-0 z-40 bg-[#06090f]/80 backdrop-blur-xl border-b border-slate-800/70">
         <div className="mx-auto flex h-[72px] max-w-[1160px] items-center justify-between px-5 md:px-8">
-          {/* Geometric KAMEEH Wordmark with Crimson A-Slash */}
           <Link
             href="/"
             id="nav-brand-link"
             className="flex items-center py-2 opacity-95 hover:opacity-100 transition"
           >
-            <KameehWordmark className="h-5 sm:h-[22px]" />
+            <KameehWordmark className="h-7 sm:h-[30px]" />
           </Link>
 
-          {/* Center Minimalist Links (Crivas style: clean text links, #ffffff80 -> #ffffff) */}
           <nav
             aria-label="Navegación principal"
-            className="hidden md:flex items-center gap-8"
+            className="hidden md:flex items-center gap-7"
           >
             {NAV_LINKS.map((item) => {
               const active =
@@ -47,10 +45,10 @@ export function Navbar() {
                   key={item.href}
                   href={item.href}
                   id={`nav-link-${item.href.replace("/", "")}`}
-                  className={`text-sm font-medium transition duration-300 ${
+                  className={`relative py-1 text-sm font-medium transition duration-200 ${
                     active
-                      ? "text-white"
-                      : "text-white/50 hover:text-white"
+                      ? "text-white after:absolute after:left-0 after:right-0 after:-bottom-1 after:h-[2px] after:rounded-full after:bg-gradient-to-r after:from-[#2563eb] after:to-[#38bdf8]"
+                      : "text-slate-400 hover:text-white"
                   }`}
                 >
                   {item.label}
@@ -59,7 +57,6 @@ export function Navbar() {
             })}
           </nav>
 
-          {/* Right Controls: Cart + Outlined "Contáctame" Pill + Staggered Mobile Icon */}
           <div className="flex items-center gap-2.5">
             <button
               type="button"
@@ -72,7 +69,7 @@ export function Navbar() {
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.8"
-                className="h-4 w-4 text-white/85"
+                className="h-4 w-4 text-[#7dd3fc]"
               >
                 <path
                   strokeLinecap="round"
@@ -82,28 +79,27 @@ export function Navbar() {
               </svg>
               <span className="hidden sm:inline">Carrito</span>
               {itemCount > 0 ? (
-                <span className="rounded-full bg-[#c2021f] px-2 py-0.5 text-[11px] font-bold text-white">
+                <span className="rounded-full bg-gradient-to-r from-[#2563eb] to-[#0284c7] px-2 py-0.5 text-[11px] font-bold text-white">
                   {itemCount} · ${total}
                 </span>
               ) : (
-                <span className="text-xs text-white/50">0</span>
+                <span className="text-xs text-slate-400">0</span>
               )}
             </button>
 
             <Link
               href="/contacto"
-              className="btn-outline-pill hidden sm:inline-flex items-center px-5 py-2 text-sm font-normal"
+              className="btn-cobalt hidden sm:inline-flex items-center px-5 py-2 text-xs sm:text-sm"
             >
-              Contáctame
+              Trabajemos
             </Link>
 
-            {/* Minimalist 2-line staggered hamburger on mobile */}
             <button
               type="button"
               id="nav-mobile-menu-btn"
               aria-label="Abrir menú"
               onClick={() => setMobileOpen((v) => !v)}
-              className="flex md:hidden h-10 w-10 flex-col items-end justify-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-2.5"
+              className="flex md:hidden h-10 w-10 flex-col items-end justify-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-900/70 px-2.5"
             >
               <span
                 className={`h-[1.5px] bg-white transition-all ${
@@ -111,7 +107,7 @@ export function Navbar() {
                 }`}
               />
               <span
-                className={`h-[1.5px] bg-white transition-all ${
+                className={`h-[1.5px] bg-[#38bdf8] transition-all ${
                   mobileOpen ? "w-5 -rotate-45 -translate-y-[3.5px]" : "w-3.5"
                 }`}
               />
@@ -119,9 +115,8 @@ export function Navbar() {
           </div>
         </div>
 
-        {/* Mobile Glass Menu */}
         {mobileOpen && (
-          <div className="md:hidden border-t border-white/10 bg-[#0b0b0b]/95 backdrop-blur-xl px-6 py-5 space-y-2">
+          <div className="md:hidden border-t border-slate-800 bg-[#080d17]/95 backdrop-blur-xl px-6 py-5 space-y-2">
             {NAV_LINKS.map((item) => {
               const active = pathname === item.href;
               return (
@@ -131,8 +126,8 @@ export function Navbar() {
                   onClick={() => setMobileOpen(false)}
                   className={`block rounded-xl px-4 py-3 text-sm font-medium ${
                     active
-                      ? "bg-white text-black"
-                      : "text-white/70 hover:bg-white/[0.06] hover:text-white"
+                      ? "bg-[#2563eb] text-white"
+                      : "text-slate-300 hover:bg-slate-800/60 hover:text-white"
                   }`}
                 >
                   {item.label}
@@ -142,7 +137,7 @@ export function Navbar() {
             <Link
               href="/admin"
               onClick={() => setMobileOpen(false)}
-              className="block rounded-xl px-4 py-2.5 text-xs mono-label text-white/40 hover:text-white"
+              className="block rounded-xl px-4 py-2.5 text-xs mono-label text-slate-500 hover:text-white"
             >
               Studio Admin →
             </Link>
@@ -150,18 +145,17 @@ export function Navbar() {
         )}
       </header>
 
-      {/* Toast Notification */}
       {toastMessage && (
         <div
           role="status"
-          className="fixed top-20 right-5 z-50 flex items-center gap-3 rounded-full bg-[#141414] border border-white/20 px-5 py-3 text-xs sm:text-sm text-white shadow-2xl"
+          className="fixed top-20 right-5 z-50 flex items-center gap-3 rounded-full bg-[#0f172a] border border-[#38bdf8]/40 px-5 py-3 text-xs sm:text-sm text-white shadow-2xl"
         >
-          <span className="h-2 w-2 rounded-full bg-[#c2021f]" />
+          <span className="h-2 w-2 rounded-full bg-[#38bdf8] shadow-[0_0_8px_#38bdf8]" />
           <span>{toastMessage}</span>
           <button
             type="button"
             onClick={openCart}
-            className="ml-1 text-xs font-semibold text-[#ff3352] underline underline-offset-2 cursor-pointer"
+            className="ml-1 text-xs font-semibold text-[#7dd3fc] underline underline-offset-2 cursor-pointer"
           >
             Ver carrito
           </button>

@@ -2,7 +2,11 @@
 
 import React from "react";
 import { useMarketplace } from "./MarketplaceProvider";
-import { getBeatLicensePrice } from "@/lib/types";
+import {
+  BEAT_SECTIONS_META,
+  getBeatLicensePrice,
+  getBeatSection,
+} from "@/lib/types";
 
 function formatClock(seconds: number): string {
   if (!seconds || !Number.isFinite(seconds)) return "0:00";
@@ -36,13 +40,15 @@ export function PersistentPlayer() {
     ? getBeatLicensePrice(currentBeat, baseLicense)
     : 24;
   const pct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+  const beatSection = getBeatSection(currentBeat);
+  const sectionMeta = BEAT_SECTIONS_META[beatSection];
 
   return (
     <div
       id="persistent-studio-player"
-      className="fixed bottom-0 left-0 right-0 z-40 border-t border-white/15 bg-[#0a0a0a]/95 backdrop-blur-2xl shadow-[0_-16px_44px_rgba(0,0,0,0.9)]"
+      className="fixed bottom-0 left-0 right-0 z-40 border-t border-slate-800 bg-[#070b14]/95 backdrop-blur-2xl shadow-[0_-16px_44px_rgba(0,0,0,0.9)]"
     >
-      {/* Top crimson scrub rail */}
+      {/* Top cobalt-to-cyan scrub rail */}
       <div
         role="slider"
         aria-label="Progreso del beat"
@@ -58,18 +64,18 @@ export function PersistentPlayer() {
           );
           seekTo(ratio * (duration || 0));
         }}
-        className="group relative h-1.5 w-full cursor-pointer bg-white/10 hover:h-2.5 transition-all"
+        className="group relative h-1.5 w-full cursor-pointer bg-slate-800/90 hover:h-2.5 transition-all"
       >
         <div
-          className="h-full bg-[#c2021f] transition-all duration-100"
+          className="h-full bg-gradient-to-r from-[#2563eb] to-[#38bdf8] transition-all duration-100"
           style={{ width: `${pct}%` }}
         />
       </div>
 
       <div className="mx-auto flex max-w-[1160px] items-center justify-between gap-4 px-4 py-3 md:px-8">
-        {/* Track Info */}
+        {/* Track Info + Isolated Sector Pill */}
         <div className="flex min-w-0 flex-1 items-center gap-3.5">
-          <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-[8px] border border-white/15 bg-[#141414]">
+          <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-[10px] border border-slate-700/80 bg-[#0f1624]">
             <img
               src={currentBeat.coverUrl}
               alt={currentBeat.title}
@@ -77,17 +83,28 @@ export function PersistentPlayer() {
             />
             {isPlaying && (
               <div className="absolute inset-0 flex items-end justify-center gap-0.5 bg-black/55 pb-1.5">
-                <span className="eq-bar-1 h-3.5 w-1 rounded-sm bg-[#c2021f]" />
-                <span className="eq-bar-2 h-4 w-1 rounded-sm bg-[#c2021f]" />
-                <span className="eq-bar-3 h-3 w-1 rounded-sm bg-[#c2021f]" />
+                <span className="eq-bar-1 h-3.5 w-1 rounded-sm bg-[#38bdf8]" />
+                <span className="eq-bar-2 h-4 w-1 rounded-sm bg-[#60a5fa]" />
+                <span className="eq-bar-3 h-3 w-1 rounded-sm bg-[#2563eb]" />
               </div>
             )}
           </div>
           <div className="min-w-0">
-            <p className="truncate text-sm font-bold uppercase tracking-wide text-white">
-              {currentBeat.title}
-            </p>
-            <p className="truncate text-xs text-white/50">
+            <div className="flex items-center gap-2">
+              <p className="truncate text-sm font-bold tracking-wide text-white">
+                {currentBeat.title}
+              </p>
+              <span
+                className={`hidden sm:inline-block shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] uppercase ${
+                  beatSection === "rock-indie"
+                    ? "bg-[#0284c7]/25 text-[#7dd3fc] border border-[#38bdf8]/35"
+                    : "bg-[#2563eb]/25 text-[#93c5fd] border border-[#3b82f6]/35"
+                }`}
+              >
+                {sectionMeta.shortLabel}
+              </span>
+            </div>
+            <p className="truncate text-xs text-slate-400">
               {currentBeat.genre} · {currentBeat.bpm} BPM · {currentBeat.key}
             </p>
           </div>
@@ -99,8 +116,9 @@ export function PersistentPlayer() {
             type="button"
             id="player-prev-btn"
             onClick={playPrev}
-            aria-label="Anterior"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-white/60 hover:bg-white/10 hover:text-white transition cursor-pointer"
+            aria-label="Anterior en este sector"
+            title={`Anterior (${sectionMeta.label})`}
+            className="flex h-9 w-9 items-center justify-center rounded-full text-slate-400 hover:bg-slate-800 hover:text-white transition cursor-pointer"
           >
             <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
               <path d="M6 6h2v12H6zm3.5 6 8.5 6V6z" />
@@ -112,7 +130,7 @@ export function PersistentPlayer() {
             id="player-toggle-btn"
             onClick={togglePlay}
             aria-label={isPlaying ? "Pausar" : "Reproducir"}
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-black hover:bg-[#c2021f] hover:text-white transition cursor-pointer shadow-lg"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-[#06090f] hover:bg-[#38bdf8] hover:text-[#06090f] transition cursor-pointer shadow-lg"
           >
             {isPlaying ? (
               <svg viewBox="0 0 24 24" fill="currentColor" className="h-5 w-5">
@@ -133,27 +151,28 @@ export function PersistentPlayer() {
             type="button"
             id="player-next-btn"
             onClick={playNext}
-            aria-label="Siguiente"
-            className="flex h-9 w-9 items-center justify-center rounded-full text-white/60 hover:bg-white/10 hover:text-white transition cursor-pointer"
+            aria-label="Siguiente en este sector"
+            title={`Siguiente (${sectionMeta.label})`}
+            className="flex h-9 w-9 items-center justify-center rounded-full text-slate-400 hover:bg-slate-800 hover:text-white transition cursor-pointer"
           >
             <svg viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
               <path d="m6 18 8.5-6L6 6v12zM16 6v12h2V6h-2z" />
             </svg>
           </button>
 
-          <span className="hidden md:inline-block font-mono text-xs text-white/45 min-w-[84px]">
+          <span className="hidden md:inline-block font-mono text-xs text-slate-400 min-w-[84px]">
             {formatClock(currentTime)} / {formatClock(duration)}
           </span>
         </div>
 
-        {/* Volume & Crimson Buy CTA */}
+        {/* Volume & Cobalt Buy CTA */}
         <div className="flex flex-1 items-center justify-end gap-3">
           <div className="hidden lg:flex items-center gap-2">
             <button
               type="button"
               onClick={toggleMute}
               aria-label={isMuted ? "Activar sonido" : "Silenciar"}
-              className="text-[11px] font-mono text-white/50 hover:text-white cursor-pointer"
+              className="text-[11px] font-mono text-slate-400 hover:text-white cursor-pointer"
             >
               {isMuted || volume === 0 ? "MUTE" : "VOL"}
             </button>
@@ -174,7 +193,7 @@ export function PersistentPlayer() {
               type="button"
               id="player-license-cta"
               onClick={() => openLicenseModal(currentBeat)}
-              className="btn-crimson px-5 py-2 text-xs sm:text-sm cursor-pointer whitespace-nowrap"
+              className="btn-cobalt px-5 py-2 text-xs sm:text-sm cursor-pointer whitespace-nowrap"
             >
               Licenciar · ${minPrice}
             </button>
