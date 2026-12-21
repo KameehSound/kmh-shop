@@ -15,8 +15,8 @@ export function KameehWordmark({ className = "h-6" }: { className?: string }) {
           d="M2 4H9.5V14.2L20.5 4H30L17.2 15.6L30.8 28H21L9.5 17.2V28H2V4Z"
           fill="#FFFFFF"
         />
-        {/* Stylized Geometric A with Crimson #C2021F Left Diagonal Slash */}
-        <path d="M46.5 4L33 28H41.4L51 10.6L46.5 4Z" fill="#C2021F" />
+        {/* Stylized Geometric A — 100% Pure White */}
+        <path d="M46.5 4L33 28H41.4L51 10.6L46.5 4Z" fill="#FFFFFF" />
         <path
           d="M46.5 4H53.5L67 28H58.6L53.8 19.2H45.2L48.4 13.6H50.9L46.5 4Z"
           fill="#FFFFFF"

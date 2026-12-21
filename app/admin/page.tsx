@@ -1,19 +1,25 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { upload as blobClientUpload } from "@vercel/blob/client";
 import { useMarketplace } from "@/components/MarketplaceProvider";
-import type {
-  Beat,
-  CatalogData,
-  LicenseTier,
-  LicenseTierId,
+import {
+  BEAT_ROOMS_META,
+  BEAT_ROOMS_ORDER,
+  type Beat,
+  type BeatRoom,
+  type CatalogData,
+  type LicenseTier,
+  type LicenseTierId,
+  getBeatRoom,
 } from "@/lib/types";
 
-type AdminTab = "beats" | "licenses" | "settings";
+type AdminTab = "beats" | "payments";
 
 interface BeatFormState {
   id: string;
   title: string;
+  room: BeatRoom;
   bpm: number;
   key: string;
   genre: string;
@@ -26,7 +32,10 @@ interface BeatFormState {
   prices: Record<LicenseTierId, number>;
 }
 
-function emptyBeatForm(licenses: LicenseTier[]): BeatFormState {
+function emptyBeatForm(
+  licenses: LicenseTier[],
+  room: BeatRoom = "trap"
+): BeatFormState {
   const priceMap: Record<LicenseTierId, number> = {
     mp3: 24,
     wav: 39,
@@ -36,13 +45,15 @@ function emptyBeatForm(licenses: LicenseTier[]): BeatFormState {
   for (const l of licenses) {
     priceMap[l.id] = l.defaultPrice;
   }
+  const meta = BEAT_ROOMS_META[room];
   return {
     id: "",
     title: "",
-    bpm: 130,
-    key: "C Minor",
-    genre: "Trap",
-    tagsInput: "Dark, 808",
+    room,
+    bpm: meta.defaultBpm,
+    key: meta.defaultKey,
+    genre: meta.defaultGenre,
+    tagsInput: "",
     audioUrl: "",
     coverUrl: "/covers/aura.jpg",
     featured: true,
@@ -53,10 +64,12 @@ function emptyBeatForm(licenses: LicenseTier[]): BeatFormState {
 }
 
 function beatToForm(beat: Beat, licenses: LicenseTier[]): BeatFormState {
-  const base = emptyBeatForm(licenses);
+  const room = getBeatRoom(beat);
+  const base = emptyBeatForm(licenses, room);
   return {
     id: beat.id,
     title: beat.title,
+    room,
     bpm: beat.bpm,
     key: beat.key,
     genre: beat.genre,
@@ -75,20 +88,37 @@ function beatToForm(beat: Beat, licenses: LicenseTier[]): BeatFormState {
   };
 }
 
+function cleanFileSlug(name: string): string {
+  const dot = name.lastIndexOf(".");
+  const ext = dot >= 0 ? name.slice(dot).toLowerCase() : "";
+  const raw = dot >= 0 ? name.slice(0, dot) : name;
+  const slug = raw
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9-_]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return `${slug || "track"}${ext}`;
+}
+
 export default function AdminPage() {
   const { catalog, setCatalog, playBeat, currentBeat, isPlaying, showToast } =
     useMarketplace();
 
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
-  const [usingDefaultPassword, setUsingDefaultPassword] = useState(false);
-  const [githubSyncConfigured, setGithubSyncConfigured] = useState(false);
+  const [blobConfigured, setBlobConfigured] = useState(false);
+  const [storageMode, setStorageMode] = useState<"blob" | "github" | "local">(
+    "local"
+  );
   const [passwordInput, setPasswordInput] = useState("");
   const [authError, setAuthError] = useState<string | null>(null);
 
   const [tab, setTab] = useState<AdminTab>("beats");
+  const [roomFilter, setRoomFilter] = useState<"all" | BeatRoom>("all");
   const [saving, setSaving] = useState(false);
   const [uploadingAudio, setUploadingAudio] = useState(false);
+  const [audioProgress, setAudioProgress] = useState<number | null>(null);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
 
@@ -96,10 +126,10 @@ export default function AdminPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [beatForm, setBeatForm] = useState<BeatFormState>(() =>
-    emptyBeatForm(catalog.licenses)
+    emptyBeatForm(catalog.licenses, "trap")
   );
 
-  // Editable copies for Licenses/Promo and Settings
+  // Payments, Promo & Licenses Drafts
   const [licensesDraft, setLicensesDraft] = useState(catalog.licenses);
   const [promoDraft, setPromoDraft] = useState(catalog.promo);
   const [settingsDraft, setSettingsDraft] = useState(catalog.settings);
@@ -107,7 +137,15 @@ export default function AdminPage() {
   useEffect(() => {
     setLicensesDraft(catalog.licenses);
     setPromoDraft(catalog.promo);
-    setSettingsDraft(catalog.settings);
+    setSettingsDraft({
+      ...catalog.settings,
+      mexicoClabe: catalog.settings.mexicoClabe || {
+        enabled: true,
+        clabe: "734180020024841903",
+        bankName: "Finco Pay",
+        beneficiary: "Gabriel Cazas",
+      },
+    });
   }, [catalog.licenses, catalog.promo, catalog.settings]);
 
   useEffect(() => {
@@ -115,12 +153,23 @@ export default function AdminPage() {
       .then((r) => r.json())
       .then((data) => {
         setAuthenticated(Boolean(data.authenticated));
-        setUsingDefaultPassword(Boolean(data.usingDefaultPassword));
-        setGithubSyncConfigured(Boolean(data.githubSyncConfigured));
+        setBlobConfigured(Boolean(data.blobConfigured));
+        if (data.storageMode) setStorageMode(data.storageMode);
       })
       .catch(() => {})
       .finally(() => setCheckingAuth(false));
   }, []);
+
+  const { counts, visibleBeats } = useMemo(() => {
+    const c: Record<BeatRoom, number> = { trap: 0, rnb: 0, "indie-rock": 0 };
+    const list: Beat[] = [];
+    for (const b of catalog.beats) {
+      const r = getBeatRoom(b);
+      c[r] += 1;
+      if (roomFilter === "all" || r === roomFilter) list.push(b);
+    }
+    return { counts: c, visibleBeats: list };
+  }, [catalog.beats, roomFilter]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -136,8 +185,8 @@ export default function AdminPage() {
       return;
     }
     setAuthenticated(true);
-    setUsingDefaultPassword(Boolean(data.usingDefaultPassword));
-    setGithubSyncConfigured(Boolean(data.githubSyncConfigured));
+    setBlobConfigured(Boolean(data.blobConfigured));
+    if (data.storageMode) setStorageMode(data.storageMode);
     setPasswordInput("");
   };
 
@@ -165,11 +214,7 @@ export default function AdminPage() {
       if (json.catalog) {
         setCatalog(json.catalog as CatalogData);
       }
-      const modeNote =
-        json.mode === "local+github" || json.mode === "github"
-          ? " (sincronizado con GitHub)"
-          : "";
-      setStatusBanner(`${successMsg}${modeNote}`);
+      setStatusBanner(successMsg);
       showToast(successMsg);
       return true;
     } catch (err) {
@@ -182,44 +227,94 @@ export default function AdminPage() {
   };
 
   const handleFileUpload = async (file: File, kind: "beat" | "cover") => {
-    if (kind === "beat") setUploadingAudio(true);
-    else setUploadingCover(true);
+    if (kind === "beat") {
+      setUploadingAudio(true);
+      setAudioProgress(0);
+    } else {
+      setUploadingCover(true);
+    }
+    setStatusBanner(null);
 
     try {
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("kind", kind);
-      const res = await fetch("/api/admin/upload", {
-        method: "POST",
-        body: fd,
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "No se pudo subir el archivo.");
-      }
+      // Auto-suggest beat title & BPM from audio filename if title is still blank
       if (kind === "beat") {
-        setBeatForm((prev) => ({ ...prev, audioUrl: data.url }));
-      } else {
-        setBeatForm((prev) => ({ ...prev, coverUrl: data.url }));
+        const rawBase = file.name.replace(/\.[^.]+$/, "");
+        const bpmMatch = rawBase.match(/\b(\d{2,3})\s*(?:bpm)?\b/i);
+        const cleanTitle = rawBase
+          .replace(/\b\d{2,3}\s*(?:bpm)?\b/gi, "")
+          .replace(/[-_]+/g, " ")
+          .trim();
+
+        setBeatForm((prev) => ({
+          ...prev,
+          title: prev.title.trim() ? prev.title : cleanTitle || prev.title,
+          bpm:
+            bpmMatch && Number(bpmMatch[1]) >= 60 && Number(bpmMatch[1]) <= 240
+              ? Number(bpmMatch[1])
+              : prev.bpm,
+        }));
       }
-      showToast(
-        kind === "beat"
-          ? "Audio subido correctamente"
-          : "Portada subida correctamente"
-      );
+
+      let uploadedUrl = "";
+
+      if (blobConfigured) {
+        const folder = kind === "cover" ? "covers" : "beats";
+        const pathname = `${folder}/${cleanFileSlug(file.name)}`;
+        const blob = await blobClientUpload(pathname, file, {
+          access: "public",
+          handleUploadUrl: "/api/admin/blob-upload",
+          multipart: file.size > 4 * 1024 * 1024,
+          onUploadProgress: (evt) => {
+            if (kind === "beat") {
+              setAudioProgress(Math.round(evt.percentage));
+            }
+          },
+        });
+        uploadedUrl = blob.url;
+      } else {
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("kind", kind);
+        const res = await fetch("/api/admin/upload", {
+          method: "POST",
+          body: fd,
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || "No se pudo subir el archivo.");
+        }
+        uploadedUrl = data.url;
+      }
+
+      if (kind === "beat") {
+        setBeatForm((prev) => ({ ...prev, audioUrl: uploadedUrl }));
+        showToast("Audio cargado listo para publicar");
+      } else {
+        setBeatForm((prev) => ({ ...prev, coverUrl: uploadedUrl }));
+        showToast("Portada cargada");
+      }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Error al subir archivo";
+      const msg =
+        err instanceof Error ? err.message : "Error al subir archivo.";
       setStatusBanner(`Error: ${msg}`);
     } finally {
-      if (kind === "beat") setUploadingAudio(false);
-      else setUploadingCover(false);
+      if (kind === "beat") {
+        setUploadingAudio(false);
+        setAudioProgress(null);
+      } else {
+        setUploadingCover(false);
+      }
     }
   };
 
   const handleSaveBeat = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!beatForm.title.trim() || !beatForm.audioUrl.trim()) {
-      setStatusBanner("Completá al menos el título y el archivo/URL de audio.");
+    if (!beatForm.title.trim()) {
+      setStatusBanner("Poné el nombre del beat antes de publicar.");
+      return;
+    }
+    if (!beatForm.audioUrl.trim()) {
+      setStatusBanner("Subí el archivo MP3 o WAV del beat primero.");
       return;
     }
 
@@ -235,9 +330,11 @@ export default function AdminPage() {
     const record: Beat = {
       id: slug,
       title: beatForm.title.trim(),
+      room: beatForm.room,
       bpm: Number(beatForm.bpm) || 120,
       key: beatForm.key.trim() || "C Minor",
-      genre: beatForm.genre.trim() || "Trap",
+      genre:
+        beatForm.genre.trim() || BEAT_ROOMS_META[beatForm.room].defaultGenre,
       tags: beatForm.tagsInput
         .split(",")
         .map((t) => t.trim())
@@ -258,55 +355,68 @@ export default function AdminPage() {
       ? catalog.beats.map((b) => (b.id === editingId ? record : b))
       : [record, ...catalog.beats];
 
+    const roomName = BEAT_ROOMS_META[record.room || "trap"].label;
     const ok = await persistCatalog(
       { beats: nextBeats },
       editingId
-        ? `Beat "${record.title}" actualizado`
-        : `Beat "${record.title}" publicado en el catálogo`
+        ? `"${record.title}" guardado en ${roomName}`
+        : `¡"${record.title}" publicado en la sala ${roomName}!`
     );
 
     if (ok) {
       setFormOpen(false);
       setEditingId(null);
-      setBeatForm(emptyBeatForm(catalog.licenses));
+      setBeatForm(emptyBeatForm(catalog.licenses, beatForm.room));
     }
   };
 
-  const handleToggleBeatFlag = async (
-    beat: Beat,
-    field: "featured" | "soldOut"
-  ) => {
+  const handleChangeBeatRoom = async (beat: Beat, nextRoom: BeatRoom) => {
     const nextBeats = catalog.beats.map((b) =>
-      b.id === beat.id ? { ...b, [field]: !b[field] } : b
+      b.id === beat.id
+        ? {
+            ...b,
+            room: nextRoom,
+          }
+        : b
     );
-    await persistCatalog({ beats: nextBeats }, `"${beat.title}" actualizado`);
+    await persistCatalog(
+      { beats: nextBeats },
+      `"${beat.title}" movido a ${BEAT_ROOMS_META[nextRoom].label}`
+    );
+  };
+
+  const handleToggleSoldOut = async (beat: Beat) => {
+    const nextBeats = catalog.beats.map((b) =>
+      b.id === beat.id ? { ...b, soldOut: !b.soldOut } : b
+    );
+    await persistCatalog(
+      { beats: nextBeats },
+      beat.soldOut
+        ? `"${beat.title}" reactivado en la tienda`
+        : `"${beat.title}" marcado como Vendido`
+    );
   };
 
   const handleDeleteBeat = async (beat: Beat) => {
-    if (!window.confirm(`¿Seguro que querés eliminar "${beat.title}"?`)) return;
+    if (!window.confirm(`¿Eliminar "${beat.title}" de la tienda?`)) return;
     const nextBeats = catalog.beats.filter((b) => b.id !== beat.id);
     await persistCatalog(
       { beats: nextBeats },
-      `Beat "${beat.title}" eliminado`
+      `"${beat.title}" eliminado`
     );
   };
 
-  const handleDownloadBackup = () => {
-    const blob = new Blob([JSON.stringify(catalog, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "catalog.json";
-    a.click();
-    URL.revokeObjectURL(url);
+  const openNewBeatForRoom = (room: BeatRoom) => {
+    setEditingId(null);
+    setBeatForm(emptyBeatForm(catalog.licenses, room));
+    setFormOpen(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   if (checkingAuth) {
     return (
       <main className="mx-auto max-w-3xl px-6 pb-24 pt-36 text-center">
-        <p className="text-sm text-[#9a9a9a]">Verificando sesión de estudio...</p>
+        <p className="text-sm text-white/50">Entrando al estudio...</p>
       </main>
     );
   }
@@ -314,207 +424,308 @@ export default function AdminPage() {
   if (!authenticated) {
     return (
       <main className="mx-auto max-w-md px-6 pb-24 pt-36">
-        <div className="studio-panel rounded-3xl p-8">
-          <span className="mono-label text-[#ff3b56]">ACCESO PRIVADO</span>
-          <h1 className="font-display-upper mt-2 text-3xl font-bold text-[#ffffff]">
-            KAMEEH Studio Admin
+        <div className="crivas-card p-8">
+          <span className="section-dash" />
+          <h1 className="font-display-upper mt-4 text-3xl font-black text-white">
+            PANEL KAMEEH
           </h1>
-          <p className="mt-2 text-sm text-[#9a9a9a]">
-            Ingresá tu clave de administrador para gestionar beats, portadas,
-            licencias y promociones.
+          <p className="mt-2 text-sm text-white/55">
+            Ingresá tu clave para subir beats a Trap, R&amp;B o Indie / Rock y
+            editar tus métodos de cobro.
           </p>
 
           <form onSubmit={handleLogin} className="mt-6 space-y-4">
-            <div>
-              <label
-                htmlFor="admin-password-input"
-                className="mono-label block text-[#9a9a9a] mb-2"
-              >
-                CONTRASEÑA
-              </label>
-              <input
-                id="admin-password-input"
-                type="password"
-                required
-                value={passwordInput}
-                onChange={(e) => setPasswordInput(e.target.value)}
-                placeholder="••••••••••••"
-                className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.12)] px-4 py-3 text-sm text-[#ffffff] focus:border-[#ff3b56] focus:outline-none"
-              />
-            </div>
+            <input
+              id="admin-password-input"
+              type="password"
+              required
+              value={passwordInput}
+              onChange={(e) => setPasswordInput(e.target.value)}
+              placeholder="Tu clave"
+              className="w-full rounded-[10px] bg-[#1e1e1e] border border-white/15 px-4 py-3.5 text-sm text-white focus:border-[#c2021f] focus:outline-none"
+            />
 
-            {authError && (
-              <p className="text-xs text-red-400">{authError}</p>
-            )}
+            {authError && <p className="text-xs text-[#ff3b56]">{authError}</p>}
 
             <button
               type="submit"
               id="admin-login-submit-btn"
-              className="btn-gold w-full rounded-full py-3.5 text-sm cursor-pointer"
+              className="btn-crimson w-full py-3.5 text-sm cursor-pointer"
             >
-              Ingresar al Panel →
+              Entrar a mi panel →
             </button>
           </form>
-
-          {usingDefaultPassword && (
-            <p className="mt-5 rounded-xl bg-[#141414] border border-[rgba(255,255,255,0.08)] p-3 text-xs text-[#9a9a9a]">
-              Clave inicial configurada:{" "}
-              <code className="text-[#ff3b56]">kameeh-admin-2026</code>. En
-              producción definí la variable de entorno{" "}
-              <code className="text-[#ffffff]">ADMIN_PASSWORD</code> para usar
-              tu propia contraseña privada.
-            </p>
-          )}
         </div>
       </main>
     );
   }
 
+  const mxDraft = settingsDraft.mexicoClabe || {
+    enabled: true,
+    clabe: "",
+    bankName: "",
+    beneficiary: "",
+  };
+
   return (
-    <main className="mx-auto max-w-7xl px-6 pb-28 pt-32 md:px-8 md:pt-36">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[rgba(255,255,255,0.08)]">
+    <main className="mx-auto max-w-5xl px-5 pb-28 pt-28 md:px-8 md:pt-36">
+      {/* Clean Owner Top Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/10">
         <div>
-          <span className="mono-label text-[#ff3b56]">
-            PANEL DE CONTROL PRIVADO
-          </span>
-          <h1 className="font-display-upper mt-1 text-3xl font-bold text-[#ffffff]">
-            Administración del Marketplace
+          <span className="mono-label text-[#ff3b56]">MODO DUEÑO · KAMEEH</span>
+          <h1 className="font-display-upper mt-1 text-3xl font-black text-white">
+            GESTIÓN SIMPLE DE TU TIENDA
           </h1>
-          <p className="mt-1 text-xs text-[#9a9a9a]">
-            {githubSyncConfigured
-              ? "Sincronización automática con GitHub activa."
-              : "Modo repositorio local activo (para guardar desde Vercel en vivo, configurá GITHUB_TOKEN en variables de entorno)."}
-          </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex items-center gap-2.5">
           <button
             type="button"
-            onClick={handleDownloadBackup}
-            className="btn-studio rounded-full px-4 py-2 text-xs font-medium cursor-pointer"
+            onClick={() => setTab("beats")}
+            className={`rounded-full px-5 py-2 text-xs font-bold uppercase cursor-pointer transition ${
+              tab === "beats"
+                ? "bg-white text-black"
+                : "bg-[#141414] text-white/60 border border-white/10 hover:text-white"
+            }`}
           >
-            Exportar catalog.json
+            Mis Beats ({catalog.beats.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab("payments")}
+            className={`rounded-full px-5 py-2 text-xs font-bold uppercase cursor-pointer transition ${
+              tab === "payments"
+                ? "bg-white text-black"
+                : "bg-[#141414] text-white/60 border border-white/10 hover:text-white"
+            }`}
+          >
+            Cobros &amp; Promo
           </button>
           <button
             type="button"
             onClick={handleLogout}
-            className="btn-studio rounded-full px-4 py-2 text-xs font-medium text-[#9a9a9a] cursor-pointer"
+            className="rounded-full px-3.5 py-2 text-xs text-white/45 hover:text-white cursor-pointer"
           >
-            Cerrar sesión
+            Salir
           </button>
         </div>
       </div>
 
+      {/* 1-Time Vercel Blob Tip (only shown if neither Blob nor GitHub is connected yet) */}
+      {storageMode === "local" && (
+        <div className="mt-5 rounded-[14px] bg-[#141414] border border-white/15 p-4 text-xs text-white/75 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <strong className="text-white">
+              💡 Para subir MP3/WAV directo desde la web sin tocar código ni GitHub:
+            </strong>{" "}
+            en tu panel de Vercel abrí <code className="text-white">kmh-shop</code>{" "}
+            → pestaña <strong className="text-white">Storage</strong> →{" "}
+            <strong className="text-white">Create Database → Blob → Connect</strong>.
+            Se hace 1 sola vez en 15 segundos y nunca necesitás tokens manuales.
+          </div>
+        </div>
+      )}
+
       {statusBanner && (
-        <div className="mt-5 rounded-xl bg-[#181713] border border-[#ff3b56]/40 px-4 py-3 text-xs text-[#ffffff]">
+        <div className="mt-5 rounded-[12px] bg-[#1c090c] border border-[#c2021f]/50 px-4 py-3 text-xs text-white">
           {statusBanner}
         </div>
       )}
 
-      {/* Navigation Tabs */}
-      <div className="mt-6 flex flex-wrap gap-2">
-        {(
-          [
-            { id: "beats", label: `Beats (${catalog.beats.length})` },
-            { id: "licenses", label: "Licencias & Promo 2+1" },
-            { id: "settings", label: "Pagos & Contacto" },
-          ] as { id: AdminTab; label: string }[]
-        ).map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            id={`admin-tab-${t.id}`}
-            onClick={() => setTab(t.id)}
-            className={`rounded-full px-5 py-2.5 text-xs sm:text-sm font-semibold cursor-pointer transition ${
-              tab === t.id
-                ? "bg-[#c2021f] text-white"
-                : "bg-[#141414] text-[#9a9a9a] border border-[rgba(255,255,255,0.08)] hover:text-[#ffffff]"
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      {/* TAB 1: BEATS MANAGEMENT */}
+      {/* =========================================================
+          VIEW 1: SIMPLE BEAT UPLOADER & ROOM MANAGER
+      ========================================================= */}
       {tab === "beats" && (
-        <section className="mt-8 space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold text-[#ffffff]">
-              Catálogo de Beats
-            </h2>
-            <button
-              type="button"
-              id="admin-new-beat-btn"
-              onClick={() => {
-                setEditingId(null);
-                setBeatForm(emptyBeatForm(catalog.licenses));
-                setFormOpen((v) => !v);
-              }}
-              className="btn-gold rounded-full px-5 py-2.5 text-xs sm:text-sm cursor-pointer"
-            >
-              {formOpen && !editingId ? "Cerrar formulario" : "+ Subir nuevo beat"}
-            </button>
-          </div>
+        <section className="mt-7 space-y-6">
+          {/* Quick "Upload to Room" Action Buttons */}
+          {!formOpen && (
+            <div className="crivas-card p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <h2 className="font-display-upper text-lg font-bold text-white">
+                  SUBIR UN BEAT NUEVO
+                </h2>
+                <p className="text-xs text-white/55 mt-0.5">
+                  Elegí directo a qué sala querés cargarlo:
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => openNewBeatForRoom("trap")}
+                  className="btn-crimson px-5 py-2.5 text-xs cursor-pointer"
+                >
+                  + Subir a Trap
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openNewBeatForRoom("rnb")}
+                  className="btn-outline-pill px-5 py-2.5 text-xs font-semibold cursor-pointer"
+                >
+                  + Subir a R&amp;B
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openNewBeatForRoom("indie-rock")}
+                  className="btn-outline-pill px-5 py-2.5 text-xs font-semibold cursor-pointer"
+                >
+                  + Subir a Indie / Rock
+                </button>
+              </div>
+            </div>
+          )}
 
-          {/* Add / Edit Beat Form */}
+          {/* Ultra-Simple 3-Step Upload / Edit Card */}
           {formOpen && (
             <form
               onSubmit={handleSaveBeat}
-              className="studio-panel rounded-2xl p-6 sm:p-8 space-y-6"
+              className="crivas-card p-6 sm:p-8 space-y-6 border border-white/20"
             >
-              <div className="flex items-center justify-between border-b border-[rgba(255,255,255,0.08)] pb-4">
-                <h3 className="text-lg font-bold text-[#ffffff]">
-                  {editingId ? "Editar Beat" : "Publicar Nuevo Beat"}
-                </h3>
+              <div className="flex items-center justify-between border-b border-white/10 pb-4">
+                <h2 className="font-display-upper text-xl font-black text-white">
+                  {editingId ? "EDITAR BEAT" : "SUBIR NUEVO BEAT"}
+                </h2>
                 <button
                   type="button"
                   onClick={() => {
                     setFormOpen(false);
                     setEditingId(null);
                   }}
-                  className="text-xs text-[#9a9a9a] hover:text-[#ffffff] cursor-pointer"
+                  className="text-xs text-white/55 hover:text-white cursor-pointer"
                 >
-                  Cancelar ✕
+                  Cerrar ✕
                 </button>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="sm:col-span-2">
-                  <label className="mono-label block text-[#9a9a9a] mb-1.5">
-                    TÍTULO DEL BEAT
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={beatForm.title}
-                    onChange={(e) =>
-                      setBeatForm({ ...beatForm, title: e.target.value })
-                    }
-                    placeholder="Ej. Nocturno"
-                    className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3.5 py-2.5 text-sm text-[#ffffff]"
-                  />
+              {/* STEP 1: ROOM */}
+              <div>
+                <span className="mono-label block text-white/55 mb-2">
+                  1 · ¿EN QUÉ SALA VA A SONAR?
+                </span>
+                <div className="grid grid-cols-3 gap-2.5">
+                  {BEAT_ROOMS_ORDER.map((rId) => {
+                    const meta = BEAT_ROOMS_META[rId];
+                    const active = beatForm.room === rId;
+                    return (
+                      <button
+                        key={rId}
+                        type="button"
+                        onClick={() =>
+                          setBeatForm((prev) => ({
+                            ...prev,
+                            room: rId,
+                            genre: editingId ? prev.genre : meta.defaultGenre,
+                            bpm: editingId ? prev.bpm : meta.defaultBpm,
+                          }))
+                        }
+                        className={`rounded-[12px] py-3.5 px-3 text-center font-display-upper text-sm sm:text-base font-bold transition cursor-pointer border ${
+                          active
+                            ? "bg-[#c2021f] border-[#c2021f] text-white"
+                            : "bg-[#1e1e1e] border-white/10 text-white/60 hover:text-white"
+                        }`}
+                      >
+                        {meta.label}
+                      </button>
+                    );
+                  })}
                 </div>
+              </div>
 
-                <div>
-                  <label className="mono-label block text-[#9a9a9a] mb-1.5">
-                    GÉNERO
+              {/* STEP 2: FILES (AUDIO + COVER) */}
+              <div>
+                <span className="mono-label block text-white/55 mb-2">
+                  2 · ARCHIVOS DEL BEAT
+                </span>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {/* Audio Drop Box */}
+                  <label className="flex flex-col justify-between rounded-[12px] bg-[#0d0d0d] border border-dashed border-white/25 hover:border-[#c2021f] p-4 cursor-pointer transition">
+                    <div>
+                      <span className="text-xs font-bold uppercase text-white">
+                        {beatForm.audioUrl
+                          ? "✓ Audio cargado"
+                          : "🎵 Subir Audio (MP3 o WAV)"}
+                      </span>
+                      <p className="mt-1 text-xs text-white/45 truncate">
+                        {uploadingAudio
+                          ? audioProgress !== null
+                            ? `Subiendo audio... ${audioProgress}%`
+                            : "Subiendo audio..."
+                          : beatForm.audioUrl ||
+                            "Tocá acá para elegir el archivo desde tu compu o celu"}
+                      </p>
+                    </div>
+                    <span className="mt-3 inline-block self-start rounded-full bg-[#1e1e1e] border border-white/15 px-3.5 py-1.5 text-xs font-semibold text-white">
+                      {uploadingAudio ? "Subiendo..." : "Elegir audio"}
+                    </span>
+                    <input
+                      type="file"
+                      accept="audio/*"
+                      disabled={uploadingAudio}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) handleFileUpload(f, "beat");
+                      }}
+                      className="hidden"
+                    />
                   </label>
-                  <input
-                    type="text"
-                    value={beatForm.genre}
-                    onChange={(e) =>
-                      setBeatForm({ ...beatForm, genre: e.target.value })
-                    }
-                    placeholder="Trap, Drill, R&B..."
-                    className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3.5 py-2.5 text-sm text-[#ffffff]"
-                  />
-                </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                  {/* Cover Drop Box */}
+                  <label className="flex items-center gap-4 rounded-[12px] bg-[#0d0d0d] border border-dashed border-white/25 hover:border-[#c2021f] p-4 cursor-pointer transition">
+                    <img
+                      src={beatForm.coverUrl || "/covers/aura.jpg"}
+                      alt="Portada"
+                      className="h-16 w-16 shrink-0 rounded-[10px] object-cover border border-white/15"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <span className="text-xs font-bold uppercase text-white block">
+                        🖼️ Portada (JPG o PNG)
+                      </span>
+                      <p className="mt-0.5 text-xs text-white/45">
+                        {uploadingCover
+                          ? "Subiendo imagen..."
+                          : "Tocá para cambiar la imagen"}
+                      </p>
+                      <span className="mt-2 inline-block rounded-full bg-[#1e1e1e] border border-white/15 px-3.5 py-1 text-xs font-semibold text-white">
+                        {uploadingCover ? "Subiendo..." : "Elegir portada"}
+                      </span>
+                    </div>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={uploadingCover}
+                      onChange={(e) => {
+                        const f = e.target.files?.[0];
+                        if (f) handleFileUpload(f, "cover");
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+              </div>
+
+              {/* STEP 3: NAME, BPM, KEY & SUBGENRE */}
+              <div>
+                <span className="mono-label block text-white/55 mb-2">
+                  3 · DATOS DEL BEAT
+                </span>
+                <div className="grid gap-3.5 sm:grid-cols-4">
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs text-white/60 mb-1">
+                      Nombre del beat *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={beatForm.title}
+                      onChange={(e) =>
+                        setBeatForm({ ...beatForm, title: e.target.value })
+                      }
+                      placeholder="Ej. Medianoche"
+                      className="w-full rounded-[10px] bg-[#1e1e1e] border border-white/12 px-3.5 py-2.5 text-sm text-white"
+                    />
+                  </div>
+
                   <div>
-                    <label className="mono-label block text-[#9a9a9a] mb-1.5">
+                    <label className="block text-xs text-white/60 mb-1">
                       BPM
                     </label>
                     <input
@@ -528,12 +739,13 @@ export default function AdminPage() {
                           bpm: Number(e.target.value),
                         })
                       }
-                      className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3 py-2.5 text-sm text-[#ffffff]"
+                      className="w-full rounded-[10px] bg-[#1e1e1e] border border-white/12 px-3.5 py-2.5 text-sm text-white"
                     />
                   </div>
+
                   <div>
-                    <label className="mono-label block text-[#9a9a9a] mb-1.5">
-                      KEY / ESCALA
+                    <label className="block text-xs text-white/60 mb-1">
+                      Escala / Key
                     </label>
                     <input
                       type="text"
@@ -541,110 +753,45 @@ export default function AdminPage() {
                       onChange={(e) =>
                         setBeatForm({ ...beatForm, key: e.target.value })
                       }
-                      placeholder="F# Minor"
-                      className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3 py-2.5 text-sm text-[#ffffff]"
+                      placeholder="E Minor"
+                      className="w-full rounded-[10px] bg-[#1e1e1e] border border-white/12 px-3.5 py-2.5 text-sm text-white"
                     />
                   </div>
                 </div>
-              </div>
 
-              {/* Audio & Cover Uploads */}
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="studio-well rounded-xl p-4 space-y-2.5">
-                  <span className="mono-label block text-[#ff3b56]">
-                    ARCHIVO DE AUDIO PREVIEW (MP3 / WAV)
-                  </span>
-                  <input
-                    type="text"
-                    value={beatForm.audioUrl}
-                    onChange={(e) =>
-                      setBeatForm({ ...beatForm, audioUrl: e.target.value })
-                    }
-                    placeholder="/beats/mi-beat.mp3 o URL externa"
-                    className="w-full rounded-lg bg-[#141414] border border-[rgba(255,255,255,0.1)] px-3 py-2 text-xs text-[#ffffff]"
-                  />
-                  <label className="btn-studio inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs cursor-pointer">
-                    <span>
-                      {uploadingAudio
-                        ? "Subiendo audio..."
-                        : "Subir archivo MP3/WAV desde tu PC"}
-                    </span>
-                    <input
-                      type="file"
-                      accept="audio/*"
-                      disabled={uploadingAudio}
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f) handleFileUpload(f, "beat");
-                      }}
-                      className="hidden"
-                    />
-                  </label>
-                </div>
-
-                <div className="studio-well rounded-xl p-4 flex items-center gap-4">
-                  <img
-                    src={beatForm.coverUrl || "/covers/aura.jpg"}
-                    alt="Preview portada"
-                    className="h-20 w-20 shrink-0 rounded-xl object-cover border border-[rgba(255,255,255,0.12)]"
-                  />
-                  <div className="flex-1 space-y-2">
-                    <span className="mono-label block text-[#ff3b56]">
-                      PORTADA DEL BEAT
-                    </span>
-                    <input
-                      type="text"
-                      value={beatForm.coverUrl}
-                      onChange={(e) =>
-                        setBeatForm({ ...beatForm, coverUrl: e.target.value })
-                      }
-                      placeholder="/covers/portada.jpg"
-                      className="w-full rounded-lg bg-[#141414] border border-[rgba(255,255,255,0.1)] px-3 py-2 text-xs text-[#ffffff]"
-                    />
-                    <label className="btn-studio inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs cursor-pointer">
-                      <span>
-                        {uploadingCover
-                          ? "Subiendo imagen..."
-                          : "Subir imagen JPG/PNG"}
-                      </span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        disabled={uploadingCover}
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          if (f) handleFileUpload(f, "cover");
-                        }}
-                        className="hidden"
-                      />
-                    </label>
-                  </div>
+                {/* Quick Subgenre Chips */}
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-white/45">Subgénero:</span>
+                  {BEAT_ROOMS_META[beatForm.room].suggestedGenres.map((g) => (
+                    <button
+                      key={g}
+                      type="button"
+                      onClick={() => setBeatForm({ ...beatForm, genre: g })}
+                      className={`rounded-full px-3 py-1 text-xs font-medium cursor-pointer transition ${
+                        beatForm.genre === g
+                          ? "bg-white text-black font-bold"
+                          : "bg-[#1e1e1e] text-white/65 hover:text-white"
+                      }`}
+                    >
+                      {g}
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              {/* Tags & Per-Beat License Prices */}
-              <div className="grid gap-4 md:grid-cols-2">
-                <div>
-                  <label className="mono-label block text-[#9a9a9a] mb-1.5">
-                    TAGS (SEPARADOS POR COMA)
-                  </label>
-                  <input
-                    type="text"
-                    value={beatForm.tagsInput}
-                    onChange={(e) =>
-                      setBeatForm({ ...beatForm, tagsInput: e.target.value })
-                    }
-                    placeholder="Dark Trap, Duki Type, 808"
-                    className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3.5 py-2.5 text-sm text-[#ffffff]"
-                  />
-                </div>
-
-                <div className="grid grid-cols-4 gap-2">
-                  {(["mp3", "wav", "stems", "exclusive"] as LicenseTierId[]).map(
-                    (tierId) => (
+              {/* Collapsible Optional Prices & Flags */}
+              <details className="rounded-[12px] bg-[#0d0d0d] border border-white/10 p-4">
+                <summary className="cursor-pointer text-xs font-semibold text-white/75 select-none">
+                  Opciones extra (precios individuales, tags o marcar solo exclusivo)
+                </summary>
+                <div className="mt-4 space-y-4">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {(
+                      ["mp3", "wav", "stems", "exclusive"] as LicenseTierId[]
+                    ).map((tierId) => (
                       <div key={tierId}>
-                        <label className="mono-label block text-[#9a9a9a] mb-1.5">
-                          {tierId.toUpperCase()} ($)
+                        <label className="mono-label block text-white/45 mb-1">
+                          {tierId.toUpperCase()} ($ USD)
                         </label>
                         <input
                           type="number"
@@ -659,392 +806,353 @@ export default function AdminPage() {
                               },
                             })
                           }
-                          className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-2.5 py-2.5 text-sm text-[#ffffff]"
+                          className="w-full rounded-[8px] bg-[#1e1e1e] border border-white/12 px-3 py-2 text-sm text-white"
                         />
                       </div>
-                    )
-                  )}
+                    ))}
+                  </div>
+
+                  <div>
+                    <label className="block text-xs text-white/50 mb-1">
+                      Tags opcionales (separados por coma)
+                    </label>
+                    <input
+                      type="text"
+                      value={beatForm.tagsInput}
+                      onChange={(e) =>
+                        setBeatForm({ ...beatForm, tagsInput: e.target.value })
+                      }
+                      placeholder="Guitarras, Analógico, Late Night"
+                      className="w-full rounded-[8px] bg-[#1e1e1e] border border-white/12 px-3 py-2 text-sm text-white"
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap gap-5 text-xs text-white/80">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={beatForm.exclusiveOnly}
+                        onChange={(e) =>
+                          setBeatForm({
+                            ...beatForm,
+                            exclusiveOnly: e.target.checked,
+                          })
+                        }
+                        className="accent-[#c2021f]"
+                      />
+                      Vender solo como Exclusivo
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={beatForm.soldOut}
+                        onChange={(e) =>
+                          setBeatForm({
+                            ...beatForm,
+                            soldOut: e.target.checked,
+                          })
+                        }
+                        className="accent-[#c2021f]"
+                      />
+                      Marcar como Vendido
+                    </label>
+                  </div>
                 </div>
-              </div>
+              </details>
 
-              {/* Flags & Save */}
-              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[rgba(255,255,255,0.08)] pt-4">
-                <div className="flex flex-wrap gap-5 text-xs text-[#ffffff]">
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={beatForm.featured}
-                      onChange={(e) =>
-                        setBeatForm({ ...beatForm, featured: e.target.checked })
-                      }
-                      className="accent-[#ff3b56]"
-                    />
-                    Destacar en Home
-                  </label>
-
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={beatForm.exclusiveOnly}
-                      onChange={(e) =>
-                        setBeatForm({
-                          ...beatForm,
-                          exclusiveOnly: e.target.checked,
-                        })
-                      }
-                      className="accent-[#ff3b56]"
-                    />
-                    Solo licencia Exclusiva
-                  </label>
-
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={beatForm.soldOut}
-                      onChange={(e) =>
-                        setBeatForm({ ...beatForm, soldOut: e.target.checked })
-                      }
-                      className="accent-[#ff3b56]"
-                    />
-                    Marcar como Vendido
-                  </label>
-                </div>
-
+              <div className="flex items-center justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFormOpen(false);
+                    setEditingId(null);
+                  }}
+                  className="btn-outline-pill px-5 py-3 text-xs cursor-pointer"
+                >
+                  Cancelar
+                </button>
                 <button
                   type="submit"
-                  disabled={saving}
-                  className="btn-gold rounded-full px-7 py-3 text-sm cursor-pointer disabled:opacity-50"
+                  disabled={saving || uploadingAudio || uploadingCover}
+                  className="btn-crimson px-8 py-3 text-sm cursor-pointer disabled:opacity-50"
                 >
                   {saving
-                    ? "Guardando..."
+                    ? "Publicando..."
                     : editingId
                     ? "Guardar cambios"
-                    : "Publicar Beat"}
+                    : `Publicar en ${BEAT_ROOMS_META[beatForm.room].label}`}
                 </button>
               </div>
             </form>
           )}
 
-          {/* Beats Inventory List */}
-          <div className="space-y-2.5">
-            {catalog.beats.map((beat) => {
-              const active = currentBeat?.id === beat.id && isPlaying;
-              return (
-                <div
-                  key={beat.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl bg-[#141414] border border-[rgba(255,255,255,0.08)] p-3.5"
-                >
-                  <div className="flex items-center gap-3.5">
-                    <button
-                      type="button"
-                      onClick={() => playBeat(beat)}
-                      className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl cursor-pointer"
-                    >
-                      <img
-                        src={beat.coverUrl}
-                        alt={beat.title}
-                        className="h-full w-full object-cover"
-                      />
-                      <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-xs text-[#ffffff]">
-                        {active ? "❚❚" : "▶"}
-                      </span>
-                    </button>
-
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-semibold text-[#ffffff]">
-                          {beat.title}
-                        </span>
-                        {beat.featured && (
-                          <span className="rounded bg-[#ff3b56]/20 px-2 py-0.5 text-[10px] font-bold text-[#ff3b56]">
-                            DESTACADO
-                          </span>
-                        )}
-                        {beat.soldOut && (
-                          <span className="rounded bg-red-950 px-2 py-0.5 text-[10px] font-bold text-red-300">
-                            VENDIDO
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-0.5 text-xs text-[#9a9a9a]">
-                        {beat.genre} • {beat.bpm} BPM • {beat.key} • MP3 $
-                        {beat.prices?.mp3 ?? 24} / WAV ${beat.prices?.wav ?? 39}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleBeatFlag(beat, "featured")}
-                      className="btn-studio rounded-lg px-3 py-1.5 text-xs cursor-pointer"
-                    >
-                      {beat.featured ? "Quitar Home" : "Destacar"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleToggleBeatFlag(beat, "soldOut")}
-                      className="btn-studio rounded-lg px-3 py-1.5 text-xs cursor-pointer"
-                    >
-                      {beat.soldOut ? "Reactivar" : "Marcar Vendido"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingId(beat.id);
-                        setBeatForm(beatToForm(beat, catalog.licenses));
-                        setFormOpen(true);
-                        window.scrollTo({ top: 0, behavior: "smooth" });
-                      }}
-                      className="btn-studio rounded-lg px-3 py-1.5 text-xs text-[#d4a853] cursor-pointer"
-                    >
-                      Editar
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteBeat(beat)}
-                      className="rounded-lg px-3 py-1.5 text-xs text-red-400 hover:bg-red-950/40 cursor-pointer"
-                    >
-                      Eliminar
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* TAB 2: LICENSES & PROMO */}
-      {tab === "licenses" && (
-        <section className="mt-8 space-y-6">
-          {/* Promo Block */}
-          <div className="studio-panel rounded-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-[#ffffff]">
-                Promoción Automática en Carrito
-              </h2>
-              <label className="flex items-center gap-2 text-xs text-[#ffffff] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={promoDraft.enabled}
-                  onChange={(e) =>
-                    setPromoDraft({ ...promoDraft, enabled: e.target.checked })
-                  }
-                  className="accent-[#d4a853]"
-                />
-                Promo activa
-              </label>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div>
-                <label className="mono-label block text-[#9a9a9a] mb-1.5">
-                  COMPRANDO (CANTIDAD)
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  value={promoDraft.buyCount}
-                  onChange={(e) =>
-                    setPromoDraft({
-                      ...promoDraft,
-                      buyCount: Number(e.target.value),
-                    })
-                  }
-                  className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3.5 py-2.5 text-sm text-[#ffffff]"
-                />
-              </div>
-              <div>
-                <label className="mono-label block text-[#9a9a9a] mb-1.5">
-                  GRATIS (CANTIDAD)
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  value={promoDraft.freeCount}
-                  onChange={(e) =>
-                    setPromoDraft({
-                      ...promoDraft,
-                      freeCount: Number(e.target.value),
-                    })
-                  }
-                  className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3.5 py-2.5 text-sm text-[#ffffff]"
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="mono-label block text-[#9a9a9a] mb-1.5">
-                  TÍTULO DEL BANNER
-                </label>
-                <input
-                  type="text"
-                  value={promoDraft.title}
-                  onChange={(e) =>
-                    setPromoDraft({ ...promoDraft, title: e.target.value })
-                  }
-                  className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3.5 py-2.5 text-sm text-[#ffffff]"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="mono-label block text-[#9a9a9a] mb-1.5">
-                DESCRIPCIÓN DE LA PROMO
-              </label>
-              <input
-                type="text"
-                value={promoDraft.subtitle}
-                onChange={(e) =>
-                  setPromoDraft({ ...promoDraft, subtitle: e.target.value })
-                }
-                className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3.5 py-2.5 text-sm text-[#ffffff]"
-              />
-            </div>
-          </div>
-
-          {/* License Tiers */}
-          <div className="grid gap-4 md:grid-cols-2">
-            {licensesDraft.map((tier, idx) => (
-              <div
-                key={tier.id}
-                className="studio-panel rounded-2xl p-6 space-y-3.5"
+          {/* Room Filter Pills */}
+          <div className="flex flex-wrap items-center gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setRoomFilter("all")}
+              className={`rounded-full px-4 py-1.5 text-xs font-bold uppercase cursor-pointer transition ${
+                roomFilter === "all"
+                  ? "bg-white text-black"
+                  : "bg-[#141414] text-white/55 border border-white/10 hover:text-white"
+              }`}
+            >
+              Todos ({catalog.beats.length})
+            </button>
+            {BEAT_ROOMS_ORDER.map((rId) => (
+              <button
+                key={rId}
+                type="button"
+                onClick={() => setRoomFilter(rId)}
+                className={`rounded-full px-4 py-1.5 text-xs font-bold uppercase cursor-pointer transition ${
+                  roomFilter === rId
+                    ? "bg-[#c2021f] text-white"
+                    : "bg-[#141414] text-white/55 border border-white/10 hover:text-white"
+                }`}
               >
-                <div className="flex items-center justify-between">
-                  <span className="mono-label text-[#d4a853]">
-                    NIVEL: {tier.id.toUpperCase()}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-[#9a9a9a]">Precio base $</span>
-                    <input
-                      type="number"
-                      min={0}
-                      value={tier.defaultPrice}
-                      onChange={(e) => {
-                        const copy = [...licensesDraft];
-                        copy[idx] = {
-                          ...tier,
-                          defaultPrice: Number(e.target.value),
-                        };
-                        setLicensesDraft(copy);
-                      }}
-                      className="w-24 rounded-lg bg-[#1e1e1e] border border-[rgba(255,255,255,0.12)] px-2.5 py-1.5 text-sm font-bold text-[#d4a853]"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="mono-label block text-[#9a9a9a] mb-1">
-                    NOMBRE VISIBLE
-                  </label>
-                  <input
-                    type="text"
-                    value={tier.name}
-                    onChange={(e) => {
-                      const copy = [...licensesDraft];
-                      copy[idx] = { ...tier, name: e.target.value };
-                      setLicensesDraft(copy);
-                    }}
-                    className="w-full rounded-lg bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3 py-2 text-sm text-[#ffffff]"
-                  />
-                </div>
-
-                <div>
-                  <label className="mono-label block text-[#9a9a9a] mb-1">
-                    ARCHIVOS INCLUIDOS
-                  </label>
-                  <input
-                    type="text"
-                    value={tier.filesIncluded}
-                    onChange={(e) => {
-                      const copy = [...licensesDraft];
-                      copy[idx] = { ...tier, filesIncluded: e.target.value };
-                      setLicensesDraft(copy);
-                    }}
-                    className="w-full rounded-lg bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3 py-2 text-xs text-[#ffffff]"
-                  />
-                </div>
-
-                <div>
-                  <label className="mono-label block text-[#9a9a9a] mb-1">
-                    LÍMITE DE STREAMS
-                  </label>
-                  <input
-                    type="text"
-                    value={tier.streamsLimit}
-                    onChange={(e) => {
-                      const copy = [...licensesDraft];
-                      copy[idx] = { ...tier, streamsLimit: e.target.value };
-                      setLicensesDraft(copy);
-                    }}
-                    className="w-full rounded-lg bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3 py-2 text-xs text-[#ffffff]"
-                  />
-                </div>
-              </div>
+                {BEAT_ROOMS_META[rId].label} ({counts[rId]})
+              </button>
             ))}
           </div>
 
-          <button
-            type="button"
-            disabled={saving}
-            onClick={() =>
-              persistCatalog(
-                { licenses: licensesDraft, promo: promoDraft },
-                "Licencias y promoción actualizadas"
-              )
-            }
-            className="btn-gold rounded-full px-8 py-3.5 text-sm cursor-pointer"
-          >
-            {saving ? "Guardando..." : "Guardar Licencias y Promo"}
-          </button>
+          {/* Clean Beat List */}
+          <div className="space-y-2.5">
+            {visibleBeats.length === 0 ? (
+              <div className="crivas-card p-10 text-center text-sm text-white/55">
+                Todavía no hay beats en esta sala. Tocá{" "}
+                <strong className="text-white">+ Subir</strong> arriba para
+                cargar el primero.
+              </div>
+            ) : (
+              visibleBeats.map((beat) => {
+                const active = currentBeat?.id === beat.id && isPlaying;
+                const bRoom = getBeatRoom(beat);
+                return (
+                  <div
+                    key={beat.id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 rounded-[14px] bg-[#141414] border border-white/10 p-3.5"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => playBeat(beat)}
+                        className="relative h-13 w-13 shrink-0 overflow-hidden rounded-[8px] border border-white/15 cursor-pointer"
+                      >
+                        <img
+                          src={beat.coverUrl}
+                          alt={beat.title}
+                          className="h-full w-full object-cover"
+                        />
+                        <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-xs text-white">
+                          {active ? "❚❚" : "▶"}
+                        </span>
+                      </button>
+
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-display-upper font-bold text-white truncate">
+                            {beat.title}
+                          </span>
+                          {beat.soldOut && (
+                            <span className="rounded bg-white/15 px-2 py-0.5 text-[10px] font-bold text-white/70">
+                              VENDIDO
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-white/50">
+                          {beat.genre} · {beat.bpm} BPM · {beat.key}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      {/* 1-Click Room Selector */}
+                      <select
+                        aria-label={`Sala de ${beat.title}`}
+                        value={bRoom}
+                        onChange={(e) =>
+                          handleChangeBeatRoom(beat, e.target.value as BeatRoom)
+                        }
+                        className="rounded-lg bg-[#1e1e1e] border border-white/12 px-2.5 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                      >
+                        {BEAT_ROOMS_ORDER.map((rId) => (
+                          <option key={rId} value={rId}>
+                            Sala: {BEAT_ROOMS_META[rId].label}
+                          </option>
+                        ))}
+                      </select>
+
+                      <button
+                        type="button"
+                        onClick={() => handleToggleSoldOut(beat)}
+                        className="btn-studio rounded-lg px-3 py-1.5 text-xs cursor-pointer"
+                      >
+                        {beat.soldOut ? "Reactivar" : "Vendido"}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingId(beat.id);
+                          setBeatForm(beatToForm(beat, catalog.licenses));
+                          setFormOpen(true);
+                          window.scrollTo({ top: 0, behavior: "smooth" });
+                        }}
+                        className="btn-studio rounded-lg px-3 py-1.5 text-xs cursor-pointer"
+                      >
+                        Editar
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteBeat(beat)}
+                        className="rounded-lg px-2.5 py-1.5 text-xs text-[#ff3b56] hover:bg-[#c2021f]/15 cursor-pointer"
+                      >
+                        Borrar
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
         </section>
       )}
 
-      {/* TAB 3: PAYMENTS & CONTACT SETTINGS */}
-      {tab === "settings" && (
-        <section className="mt-8 max-w-3xl">
-          <div className="studio-panel rounded-2xl p-6 sm:p-8 space-y-4">
-            <h2 className="text-lg font-bold text-[#ffffff]">
-              Links de Cobro y Canales de Entrega
+      {/* =========================================================
+          VIEW 2: PAYMENTS (MP, PAYPAL, MEXICO CLABE) & PROMO 2+1
+      ========================================================= */}
+      {tab === "payments" && (
+        <section className="mt-7 space-y-6">
+          {/* Mexico CLABE Card */}
+          <div className="crivas-card p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="font-display-upper text-lg font-bold text-white">
+                  MÉXICO · TRANSFERENCIA SPEI (CLABE)
+                </h2>
+                <p className="text-xs text-white/50">
+                  Tus clientes de México pueden copiar tu CLABE directo en el
+                  carrito.
+                </p>
+              </div>
+              <label className="flex items-center gap-2 text-xs text-white cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={mxDraft.enabled !== false}
+                  onChange={(e) =>
+                    setSettingsDraft({
+                      ...settingsDraft,
+                      mexicoClabe: { ...mxDraft, enabled: e.target.checked },
+                    })
+                  }
+                  className="accent-[#c2021f]"
+                />
+                Activo en carrito
+              </label>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div>
+                <label className="mono-label block text-white/50 mb-1.5">
+                  CLABE (18 DÍGITOS)
+                </label>
+                <input
+                  type="text"
+                  value={mxDraft.clabe}
+                  onChange={(e) =>
+                    setSettingsDraft({
+                      ...settingsDraft,
+                      mexicoClabe: { ...mxDraft, clabe: e.target.value },
+                    })
+                  }
+                  placeholder="734180020024841903"
+                  className="w-full rounded-[10px] bg-[#1e1e1e] border border-white/12 px-3.5 py-2.5 text-sm font-mono text-white"
+                />
+              </div>
+
+              <div>
+                <label className="mono-label block text-white/50 mb-1.5">
+                  BANCO / ENTIDAD
+                </label>
+                <input
+                  type="text"
+                  value={mxDraft.bankName}
+                  onChange={(e) =>
+                    setSettingsDraft({
+                      ...settingsDraft,
+                      mexicoClabe: { ...mxDraft, bankName: e.target.value },
+                    })
+                  }
+                  placeholder="Finco Pay"
+                  className="w-full rounded-[10px] bg-[#1e1e1e] border border-white/12 px-3.5 py-2.5 text-sm text-white"
+                />
+              </div>
+
+              <div>
+                <label className="mono-label block text-white/50 mb-1.5">
+                  BENEFICIARIO
+                </label>
+                <input
+                  type="text"
+                  value={mxDraft.beneficiary}
+                  onChange={(e) =>
+                    setSettingsDraft({
+                      ...settingsDraft,
+                      mexicoClabe: { ...mxDraft, beneficiary: e.target.value },
+                    })
+                  }
+                  placeholder="Gabriel Cazas"
+                  className="w-full rounded-[10px] bg-[#1e1e1e] border border-white/12 px-3.5 py-2.5 text-sm text-white"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Mercado Pago, PayPal & Contact */}
+          <div className="crivas-card p-6 space-y-4">
+            <h2 className="font-display-upper text-lg font-bold text-white">
+              MERCADO PAGO, PAYPAL Y CONTACTO
             </h2>
-
-            <div>
-              <label className="mono-label block text-[#9a9a9a] mb-1.5">
-                LINK DE MERCADO PAGO
-              </label>
-              <input
-                type="url"
-                value={settingsDraft.mercadoPagoUrl}
-                onChange={(e) =>
-                  setSettingsDraft({
-                    ...settingsDraft,
-                    mercadoPagoUrl: e.target.value,
-                  })
-                }
-                className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-4 py-2.5 text-sm text-[#ffffff]"
-              />
-            </div>
-
-            <div>
-              <label className="mono-label block text-[#9a9a9a] mb-1.5">
-                LINK DE PAYPAL (PAYPAL.ME)
-              </label>
-              <input
-                type="url"
-                value={settingsDraft.paypalUrl}
-                onChange={(e) =>
-                  setSettingsDraft({
-                    ...settingsDraft,
-                    paypalUrl: e.target.value,
-                  })
-                }
-                className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-4 py-2.5 text-sm text-[#ffffff]"
-              />
-            </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mono-label block text-[#9a9a9a] mb-1.5">
-                  NÚMERO DE WHATSAPP (CON CÓDIGO DE PAÍS)
+                <label className="mono-label block text-white/50 mb-1.5">
+                  LINK DE MERCADO PAGO (ARGENTINA)
+                </label>
+                <input
+                  type="url"
+                  value={settingsDraft.mercadoPagoUrl}
+                  onChange={(e) =>
+                    setSettingsDraft({
+                      ...settingsDraft,
+                      mercadoPagoUrl: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-[10px] bg-[#1e1e1e] border border-white/12 px-3.5 py-2.5 text-sm text-white"
+                />
+              </div>
+
+              <div>
+                <label className="mono-label block text-white/50 mb-1.5">
+                  LINK DE PAYPAL (INTERNACIONAL)
+                </label>
+                <input
+                  type="url"
+                  value={settingsDraft.paypalUrl}
+                  onChange={(e) =>
+                    setSettingsDraft({
+                      ...settingsDraft,
+                      paypalUrl: e.target.value,
+                    })
+                  }
+                  className="w-full rounded-[10px] bg-[#1e1e1e] border border-white/12 px-3.5 py-2.5 text-sm text-white"
+                />
+              </div>
+
+              <div>
+                <label className="mono-label block text-white/50 mb-1.5">
+                  WHATSAPP (CON CÓDIGO DE PAÍS)
                 </label>
                 <input
                   type="text"
@@ -1055,13 +1163,13 @@ export default function AdminPage() {
                       whatsappNumber: e.target.value,
                     })
                   }
-                  className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-4 py-2.5 text-sm text-[#ffffff]"
+                  className="w-full rounded-[10px] bg-[#1e1e1e] border border-white/12 px-3.5 py-2.5 text-sm text-white"
                 />
               </div>
 
               <div>
-                <label className="mono-label block text-[#9a9a9a] mb-1.5">
-                  EMAIL DE RECEPCIÓN DE PEDIDOS
+                <label className="mono-label block text-white/50 mb-1.5">
+                  EMAIL DE PEDIDOS
                 </label>
                 <input
                   type="email"
@@ -1072,63 +1180,73 @@ export default function AdminPage() {
                       contactEmail: e.target.value,
                     })
                   }
-                  className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-4 py-2.5 text-sm text-[#ffffff]"
+                  className="w-full rounded-[10px] bg-[#1e1e1e] border border-white/12 px-3.5 py-2.5 text-sm text-white"
                 />
               </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="mono-label block text-[#9a9a9a] mb-1.5">
-                  INSTAGRAM URL
-                </label>
-                <input
-                  type="url"
-                  value={settingsDraft.instagramUrl}
-                  onChange={(e) =>
-                    setSettingsDraft({
-                      ...settingsDraft,
-                      instagramUrl: e.target.value,
-                    })
-                  }
-                  className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-4 py-2.5 text-sm text-[#ffffff]"
-                />
-              </div>
-
-              <div>
-                <label className="mono-label block text-[#9a9a9a] mb-1.5">
-                  ETIQUETA DE MONEDA (EJ. USD)
-                </label>
-                <input
-                  type="text"
-                  value={settingsDraft.currencyLabel}
-                  onChange={(e) =>
-                    setSettingsDraft({
-                      ...settingsDraft,
-                      currencyLabel: e.target.value,
-                    })
-                  }
-                  className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-4 py-2.5 text-sm text-[#ffffff]"
-                />
-              </div>
-            </div>
-
-            <div className="pt-3">
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() =>
-                  persistCatalog(
-                    { settings: settingsDraft },
-                    "Configuración de pagos y contacto guardada"
-                  )
-                }
-                className="btn-gold rounded-full px-8 py-3.5 text-sm cursor-pointer"
-              >
-                {saving ? "Guardando..." : "Guardar Configuración"}
-              </button>
             </div>
           </div>
+
+          {/* Promo & Default License Prices */}
+          <div className="crivas-card p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display-upper text-lg font-bold text-white">
+                PROMO AUTOMÁTICA Y PRECIOS BASE
+              </h2>
+              <label className="flex items-center gap-2 text-xs text-white cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={promoDraft.enabled}
+                  onChange={(e) =>
+                    setPromoDraft({ ...promoDraft, enabled: e.target.checked })
+                  }
+                  className="accent-[#c2021f]"
+                />
+                Promo {promoDraft.buyCount}+{promoDraft.freeCount} activa
+              </label>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {licensesDraft.map((tier, idx) => (
+                <div key={tier.id}>
+                  <label className="mono-label block text-white/50 mb-1">
+                    {tier.shortName} ($ USD)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={tier.defaultPrice}
+                    onChange={(e) => {
+                      const copy = [...licensesDraft];
+                      copy[idx] = {
+                        ...tier,
+                        defaultPrice: Number(e.target.value),
+                      };
+                      setLicensesDraft(copy);
+                    }}
+                    className="w-full rounded-[10px] bg-[#1e1e1e] border border-white/12 px-3 py-2 text-sm font-bold text-white"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() =>
+              persistCatalog(
+                {
+                  settings: settingsDraft,
+                  promo: promoDraft,
+                  licenses: licensesDraft,
+                },
+                "Métodos de cobro, precios y promo guardados"
+              )
+            }
+            className="btn-crimson px-8 py-3.5 text-sm cursor-pointer"
+          >
+            {saving ? "Guardando..." : "Guardar todos los cambios"}
+          </button>
         </section>
       )}
     </main>

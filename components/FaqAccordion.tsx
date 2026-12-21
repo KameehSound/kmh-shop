@@ -25,7 +25,7 @@ const DEFAULT_FAQS: FaqEntry[] = [
     leadWhite: "¿QUÉ MÉTODOS DE PAGO",
     restMuted: "ACEPTAS Y CÓMO RECIBO LOS ARCHIVOS?",
     answer:
-      "Podés abonar desde Argentina mediante Mercado Pago o desde cualquier país vía PayPal. El carrito genera tu código de orden con el detalle exacto para enviarlo en un clic a mi WhatsApp o Email y recibir tus archivos + licencia de inmediato.",
+      "Podés abonar desde Argentina mediante Mercado Pago, desde México por Transferencia SPEI (CLABE) o desde cualquier país vía PayPal. El carrito genera tu código de orden con el detalle exacto para enviarlo en un clic a mi WhatsApp o Email y recibir tus archivos + licencia de inmediato.",
   },
   {
     leadWhite: "¿TRABAJAS CON",

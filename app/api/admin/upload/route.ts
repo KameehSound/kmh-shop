@@ -1,9 +1,11 @@
 import fs from "fs/promises";
 import path from "path";
 import { NextResponse } from "next/server";
+import { put } from "@vercel/blob";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import {
   commitFileToGitHub,
+  isBlobStorageConfigured,
   isGitHubSyncConfigured,
 } from "@/lib/server-catalog";
 
@@ -42,6 +44,21 @@ export async function POST(request: Request) {
 
     const folder = kind === "cover" ? "covers" : "beats";
     const safeName = sanitizeFilename(file.name);
+
+    if (isBlobStorageConfigured()) {
+      const blob = await put(`${folder}/${safeName}`, file, {
+        access: "public",
+        addRandomSuffix: true,
+        contentType: file.type || undefined,
+      });
+      return NextResponse.json({
+        ok: true,
+        url: blob.url,
+        filename: safeName,
+        mode: "blob",
+      });
+    }
+
     const relPublicPath = `public/${folder}/${safeName}`;
     const absPublicPath = path.join(process.cwd(), relPublicPath);
     const publicUrl = `/${folder}/${safeName}`;
@@ -72,7 +89,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "No se pudo escribir el archivo en disco. En despliegues serverless configurá GITHUB_TOKEN o pegá una URL externa.",
+            "Activá 'Vercel Blob' con 1 clic en la pestaña Storage de tu proyecto en Vercel para subir audios y portadas directo desde acá.",
         },
         { status: 500 }
       );

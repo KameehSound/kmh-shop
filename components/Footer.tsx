@@ -110,7 +110,7 @@ export function Footer() {
               <ul className="mt-4 space-y-3 text-sm text-white/50">
                 <li>MP3 · WAV · Stems</li>
                 <li>Promo 2+1 Activa</li>
-                <li>Mercado Pago & PayPal</li>
+                <li>MP · PayPal · CLABE MX</li>
                 <li>
                   <Link
                     href="/admin"

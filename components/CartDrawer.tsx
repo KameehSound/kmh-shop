@@ -3,6 +3,11 @@
 import React, { useMemo, useState } from "react";
 import { useMarketplace } from "./MarketplaceProvider";
 
+type GatewayChoice =
+  | "Mercado Pago"
+  | "PayPal"
+  | "Transferencia SPEI México (CLABE)";
+
 export function CartDrawer() {
   const {
     catalog,
@@ -21,10 +26,14 @@ export function CartDrawer() {
   const [buyerName, setBuyerName] = useState("");
   const [buyerEmail, setBuyerEmail] = useState("");
   const [notes, setNotes] = useState("");
-  const [selectedGateway, setSelectedGateway] = useState<
-    "Mercado Pago" | "PayPal" | null
-  >(null);
+  const [selectedGateway, setSelectedGateway] =
+    useState<GatewayChoice | null>(null);
   const [orderCode, setOrderCode] = useState<string>("");
+
+  const mxClabe = catalog.settings.mexicoClabe;
+  const hasMexicoClabe = Boolean(
+    mxClabe && mxClabe.enabled !== false && mxClabe.clabe?.trim()
+  );
 
   const ensureOrderCode = () => {
     if (orderCode) return orderCode;
@@ -104,8 +113,14 @@ export function CartDrawer() {
     showToast(`Pasarela ${gateway} abierta para la orden #${code}`);
   };
 
+  const handleSelectMexicoClabe = () => {
+    ensureOrderCode();
+    setSelectedGateway("Transferencia SPEI México (CLABE)");
+  };
+
   const activeCode = orderCode || "KMH-PEDIDO";
-  const gatewayLabel = selectedGateway || "Mercado Pago / PayPal";
+  const gatewayLabel =
+    selectedGateway || "Mercado Pago / PayPal / CLABE México";
   const summaryText = buildOrderSummary(activeCode, gatewayLabel);
 
   const whatsappHref = `https://wa.me/${catalog.settings.whatsappNumber.replace(
@@ -278,7 +293,7 @@ export function CartDrawer() {
                 </div>
               </div>
 
-              {/* Step 1: Payment Links */}
+              {/* Step 1: Payment Methods (Argentina MP + PayPal + México CLABE) */}
               <div className="space-y-2.5">
                 <span className="mono-label block text-white/55">
                   PASO 1 · ELEGÍ TU MÉTODO DE PAGO
@@ -309,6 +324,75 @@ export function CartDrawer() {
                     PayPal (${total}) ↗
                   </button>
                 </div>
+
+                {hasMexicoClabe && mxClabe && (
+                  <div className="space-y-2.5">
+                    <button
+                      type="button"
+                      id="checkout-mexico-clabe-btn"
+                      onClick={handleSelectMexicoClabe}
+                      className={`w-full rounded-[10px] px-4 py-3 text-xs sm:text-sm font-bold transition cursor-pointer border ${
+                        selectedGateway === "Transferencia SPEI México (CLABE)"
+                          ? "bg-white text-black border-white"
+                          : "bg-[#1e1e1e] text-white border-white/15 hover:border-white/40"
+                      }`}
+                    >
+                      México · Transferencia SPEI (CLABE)
+                    </button>
+
+                    {selectedGateway ===
+                      "Transferencia SPEI México (CLABE)" && (
+                      <div className="rounded-[12px] bg-[#141414] border border-[#c2021f]/50 p-4 space-y-2.5 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="mono-label text-[10px] text-[#ff3b56]">
+                            DATOS SPEI · MÉXICO
+                          </span>
+                          <span className="font-mono text-[11px] text-white/55">
+                            Concepto: {activeCode}
+                          </span>
+                        </div>
+
+                        <div className="space-y-1 text-white/80">
+                          <p>
+                            <span className="text-white/45">Banco:</span>{" "}
+                            <strong className="text-white">
+                              {mxClabe.bankName}
+                            </strong>
+                          </p>
+                          <p>
+                            <span className="text-white/45">Beneficiario:</span>{" "}
+                            <strong className="text-white">
+                              {mxClabe.beneficiary}
+                            </strong>
+                          </p>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 rounded-[8px] bg-[#0b0b0b] border border-white/12 px-3 py-2.5">
+                          <code className="font-mono text-xs sm:text-sm font-bold tracking-wider text-white select-all">
+                            {mxClabe.clabe}
+                          </code>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              navigator.clipboard?.writeText(mxClabe.clabe);
+                              showToast("CLABE copiada al portapapeles");
+                            }}
+                            className="rounded-full bg-[#c2021f] px-3 py-1 text-[11px] font-bold text-white hover:brightness-110 cursor-pointer shrink-0"
+                          >
+                            Copiar CLABE
+                          </button>
+                        </div>
+
+                        <p className="text-[11px] text-white/45 leading-relaxed">
+                          Transferí el equivalente a{" "}
+                          <strong className="text-white">${total} USD</strong>{" "}
+                          en MXN y confirmá tu pedido abajo con el comprobante
+                          por WhatsApp o Email.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Step 2: Send Order Detail via WhatsApp or Email */}

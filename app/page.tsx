@@ -1,12 +1,17 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useMarketplace } from "@/components/MarketplaceProvider";
 import { BeatCard } from "@/components/BeatCard";
 import { ReleaseTapeCard } from "@/components/ReleaseTapeCard";
 import { FaqAccordion } from "@/components/FaqAccordion";
-import { getBeatLicensePrice } from "@/lib/types";
+import { RoomTabs } from "@/components/RoomTabs";
+import {
+  BEAT_ROOMS_META,
+  getBeatLicensePrice,
+  getBeatRoom,
+} from "@/lib/types";
 
 // 24 thick rounded crimson stereo spectrum bar heights (px) & organic timings
 const HERO_WAVE_BARS = [
@@ -72,6 +77,8 @@ const STICKY_SERVICES = [
 export default function HomePage() {
   const {
     catalog,
+    activeRoom,
+    roomBeats,
     currentBeat,
     isPlaying,
     playBeat,
@@ -82,19 +89,34 @@ export default function HomePage() {
   const [storeQuery, setStoreQuery] = useState("");
   const [storeGenre, setStoreGenre] = useState("TODOS");
 
-  const spotlightBeat = currentBeat || catalog.beats[0];
+  useEffect(() => {
+    setStoreGenre("TODOS");
+    setStoreQuery("");
+  }, [activeRoom]);
+
+  const heroBeat =
+    (currentBeat && getBeatRoom(currentBeat) === activeRoom
+      ? currentBeat
+      : roomBeats[0]) || catalog.beats[0];
+
+  const spotlightBeat =
+    (currentBeat && getBeatRoom(currentBeat) === activeRoom
+      ? currentBeat
+      : null) ||
+    roomBeats[0] ||
+    null;
 
   const genres = useMemo(() => {
     const set = new Set<string>();
-    for (const b of catalog.beats) {
+    for (const b of roomBeats) {
       if (b.genre) set.add(b.genre.toUpperCase());
     }
     return ["TODOS", ...Array.from(set)];
-  }, [catalog.beats]);
+  }, [roomBeats]);
 
   const homeBeats = useMemo(() => {
     const q = storeQuery.trim().toLowerCase();
-    const filtered = catalog.beats.filter((b) => {
+    const filtered = roomBeats.filter((b) => {
       if (
         storeGenre !== "TODOS" &&
         b.genre.toUpperCase() !== storeGenre
@@ -110,7 +132,7 @@ export default function HomePage() {
       return true;
     });
     return q || storeGenre !== "TODOS" ? filtered : filtered.slice(0, 7);
-  }, [catalog.beats, storeGenre, storeQuery]);
+  }, [roomBeats, storeGenre, storeQuery]);
 
   // 6 releases for "DALE PLAY" 3x2 grid
   const dalePlayReleases = useMemo(
@@ -176,17 +198,17 @@ export default function HomePage() {
             type="button"
             id="hero-waveform-trigger"
             onClick={() => {
-              if (spotlightBeat) playBeat(spotlightBeat);
+              if (heroBeat) playBeat(heroBeat);
             }}
             aria-label={
               isPlaying
                 ? "Pausar preview en vivo"
-                : `Escuchar beat destacado ${spotlightBeat?.title || ""}`
+                : `Escuchar beat destacado ${heroBeat?.title || ""}`
             }
             title={
-              spotlightBeat
+              heroBeat
                 ? `Click para ${isPlaying ? "pausar" : "escuchar"} "${
-                    spotlightBeat.title
+                    heroBeat.title
                   }"`
                 : "Escuchar catálogo"
             }
@@ -213,7 +235,7 @@ export default function HomePage() {
             {isPlaying && currentBeat
               ? `● SONANDO AHORA: ${currentBeat.title} (${currentBeat.bpm} BPM)`
               : `▶ TOCÁ LAS BARRAS PARA ESCUCHAR "${
-                  spotlightBeat?.title?.toUpperCase() || "AURA"
+                  heroBeat?.title?.toUpperCase() || "AURA"
                 }"`}
           </p>
         </div>
@@ -232,151 +254,192 @@ export default function HomePage() {
               <span className="text-white/48">LISTO PARA GRABAR.</span>
             </h2>
             <p className="mx-auto mt-3 max-w-lg text-sm sm:text-base text-white/50">
-              Escuchá en alta definición, elegí tu licencia (MP3, WAV, Stems o
-              Exclusiva) y combiná 3 beats con la{" "}
+              Elegí tu sala (<strong className="text-white">Trap</strong>,{" "}
+              <strong className="text-white">R&amp;B</strong> o{" "}
+              <strong className="text-white">Indie / Rock</strong>) sin que se
+              mezclen estilos, y combiná 3 beats con la{" "}
               <strong className="text-white">Promo 2+1 Gratis</strong>.
             </p>
           </div>
 
           {/* Studio Console Wrapper */}
           <div className="mt-12 rounded-[20px] bg-[#0d0d0d] border border-white/12 p-4 sm:p-6 md:p-8 shadow-[0_24px_64px_rgba(0,0,0,0.9)]">
-            {/* Active Spotlight Deck inside Console */}
-            {spotlightBeat && (
-              <div className="crivas-card mb-6 p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                <div className="flex items-center gap-4 sm:gap-5">
-                  <button
-                    type="button"
-                    onClick={() => playBeat(spotlightBeat)}
-                    aria-label={`Reproducir ${spotlightBeat.title}`}
-                    className="group relative h-20 w-20 sm:h-24 sm:w-24 shrink-0 overflow-hidden rounded-[10px] border border-white/15 cursor-pointer"
+            {/* 3 Isolated Rooms Selector */}
+            <RoomTabs />
+
+            {roomBeats.length === 0 ? (
+              <div className="crivas-card p-8 sm:p-12 text-center">
+                <span className="rounded-full bg-[#c2021f] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
+                  {BEAT_ROOMS_META[activeRoom].label}
+                </span>
+                <h3 className="font-display-upper mt-4 text-2xl sm:text-3xl font-black text-white">
+                  {BEAT_ROOMS_META[activeRoom].emptyTitle}
+                </h3>
+                <p className="mx-auto mt-3 max-w-lg text-sm text-white/55 leading-relaxed">
+                  {BEAT_ROOMS_META[activeRoom].emptyDescription}
+                </p>
+                <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+                  <Link
+                    href="/contacto?servicio=Beat%20Personalizado"
+                    className="btn-crimson px-6 py-3 text-xs sm:text-sm"
                   >
-                    <img
-                      src={spotlightBeat.coverUrl}
-                      alt={spotlightBeat.title}
-                      className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                    />
-                    <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-lg text-white group-hover:bg-[#c2021f]/80 transition">
-                      {currentBeat?.id === spotlightBeat.id && isPlaying
-                        ? "❚❚"
-                        : "▶"}
-                    </span>
-                  </button>
-
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-full bg-[#c2021f] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
-                        {currentBeat ? "Seleccionado" : "Beat Destacado"}
-                      </span>
-                      {catalog.promo?.enabled && (
-                        <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white/80">
-                          Promo {catalog.promo.buyCount}+
-                          {catalog.promo.freeCount} Gratis
+                    Encargar instrumental {BEAT_ROOMS_META[activeRoom].label} a medida →
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <>
+                {/* Active Spotlight Deck inside Console */}
+                {spotlightBeat && (
+                  <div className="crivas-card mb-6 p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                    <div className="flex items-center gap-4 sm:gap-5">
+                      <button
+                        type="button"
+                        onClick={() => playBeat(spotlightBeat)}
+                        aria-label={`Reproducir ${spotlightBeat.title}`}
+                        className="group relative h-20 w-20 sm:h-24 sm:w-24 shrink-0 overflow-hidden rounded-[10px] border border-white/15 cursor-pointer"
+                      >
+                        <img
+                          src={spotlightBeat.coverUrl}
+                          alt={spotlightBeat.title}
+                          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                        />
+                        <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-lg text-white group-hover:bg-[#c2021f]/80 transition">
+                          {currentBeat?.id === spotlightBeat.id && isPlaying
+                            ? "❚❚"
+                            : "▶"}
                         </span>
-                      )}
+                      </button>
+
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-full bg-[#c2021f] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                            {currentBeat?.id === spotlightBeat.id
+                              ? "Seleccionado"
+                              : `Destacado · ${BEAT_ROOMS_META[activeRoom].label}`}
+                          </span>
+                          {catalog.promo?.enabled && (
+                            <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white/80">
+                              Promo {catalog.promo.buyCount}+
+                              {catalog.promo.freeCount} Gratis
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="font-display-upper mt-2 text-2xl sm:text-3xl font-black text-white">
+                          {spotlightBeat.title}
+                        </h3>
+                        <p className="mt-0.5 text-xs sm:text-sm text-white/50">
+                          {spotlightBeat.genre} · {spotlightBeat.bpm} BPM ·{" "}
+                          {spotlightBeat.key}
+                        </p>
+                      </div>
                     </div>
-                    <h3 className="font-display-upper mt-2 text-2xl sm:text-3xl font-black text-white">
-                      {spotlightBeat.title}
-                    </h3>
-                    <p className="mt-0.5 text-xs sm:text-sm text-white/50">
-                      {spotlightBeat.genre} · {spotlightBeat.bpm} BPM ·{" "}
-                      {spotlightBeat.key}
-                    </p>
-                  </div>
-                </div>
 
-                {/* Quick Inline License Adders */}
-                <div className="flex flex-col sm:items-end gap-2.5">
-                  <span className="mono-label text-[10px] text-white/40">
-                    COMPRA RÁPIDA DE LICENCIA ({spotlightBeat.title.toUpperCase()})
-                  </span>
-                  <div className="flex flex-wrap gap-2">
-                    {catalog.licenses.map((tier) => {
-                      const price = getBeatLicensePrice(spotlightBeat, tier);
-                      return (
+                    {/* Quick Inline License Adders */}
+                    <div className="flex flex-col sm:items-end gap-2.5">
+                      <span className="mono-label text-[10px] text-white/40">
+                        COMPRA RÁPIDA DE LICENCIA ({spotlightBeat.title.toUpperCase()})
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        {catalog.licenses.map((tier) => {
+                          const price = getBeatLicensePrice(spotlightBeat, tier);
+                          return (
+                            <button
+                              key={tier.id}
+                              type="button"
+                              onClick={() =>
+                                addToCart(spotlightBeat.id, tier.id)
+                              }
+                              className="rounded-full bg-[#1e1e1e] hover:bg-white hover:text-black border border-white/12 px-3.5 py-2 text-xs font-semibold text-white transition cursor-pointer"
+                            >
+                              + {tier.shortName} · ${price}
+                            </button>
+                          );
+                        })}
                         <button
-                          key={tier.id}
                           type="button"
-                          onClick={() => addToCart(spotlightBeat.id, tier.id)}
-                          className="rounded-full bg-[#1e1e1e] hover:bg-white hover:text-black border border-white/12 px-3.5 py-2 text-xs font-semibold text-white transition cursor-pointer"
+                          onClick={() => openLicenseModal(spotlightBeat)}
+                          className="text-xs text-white/55 hover:text-white underline underline-offset-4 px-2 py-2 cursor-pointer"
                         >
-                          + {tier.shortName} · ${price}
+                          Comparar términos
                         </button>
-                      );
-                    })}
-                    <button
-                      type="button"
-                      onClick={() => openLicenseModal(spotlightBeat)}
-                      className="text-xs text-white/55 hover:text-white underline underline-offset-4 px-2 py-2 cursor-pointer"
-                    >
-                      Comparar términos
-                    </button>
+                      </div>
+                    </div>
                   </div>
+                )}
+
+                {/* Search + Genre Filter Bar */}
+                {genres.length > 2 && (
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-5">
+                    <div className="flex flex-wrap gap-1.5">
+                      {genres.map((g) => {
+                        const active = storeGenre === g;
+                        return (
+                          <button
+                            key={g}
+                            type="button"
+                            onClick={() => setStoreGenre(g)}
+                            className={`rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-wider transition cursor-pointer ${
+                              active
+                                ? "bg-white text-black"
+                                : "bg-[#141414] text-white/55 border border-white/10 hover:text-white"
+                            }`}
+                          >
+                            {g}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="relative w-full md:w-72">
+                      <input
+                        type="search"
+                        value={storeQuery}
+                        onChange={(e) => setStoreQuery(e.target.value)}
+                        placeholder={`Buscar en ${BEAT_ROOMS_META[activeRoom].label}...`}
+                        className="w-full rounded-full bg-[#141414] border border-white/12 pl-9 pr-4 py-2 text-xs text-white placeholder:text-white/35 focus:border-white/35 focus:outline-none"
+                      />
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        className="pointer-events-none absolute left-3.5 top-2.5 h-3.5 w-3.5 text-white/40"
+                      >
+                        <circle cx="11" cy="11" r="7" />
+                        <path d="m20 20-3.5-3.5" />
+                      </svg>
+                    </div>
+                  </div>
+                )}
+
+                {/* Tracklist */}
+                <div className="space-y-2.5">
+                  {homeBeats.map((beat, idx) => (
+                    <BeatCard
+                      key={beat.id}
+                      beat={beat}
+                      index={idx}
+                      variant="row"
+                    />
+                  ))}
                 </div>
-              </div>
+              </>
             )}
-
-            {/* Search + Genre Filter Bar */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-5">
-              <div className="flex flex-wrap gap-1.5">
-                {genres.map((g) => {
-                  const active = storeGenre === g;
-                  return (
-                    <button
-                      key={g}
-                      type="button"
-                      onClick={() => setStoreGenre(g)}
-                      className={`rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-wider transition cursor-pointer ${
-                        active
-                          ? "bg-white text-black"
-                          : "bg-[#141414] text-white/55 border border-white/10 hover:text-white"
-                      }`}
-                    >
-                      {g}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="relative w-full md:w-72">
-                <input
-                  type="search"
-                  value={storeQuery}
-                  onChange={(e) => setStoreQuery(e.target.value)}
-                  placeholder="Buscar beat, BPM o tonalidad..."
-                  className="w-full rounded-full bg-[#141414] border border-white/12 pl-9 pr-4 py-2 text-xs text-white placeholder:text-white/35 focus:border-white/35 focus:outline-none"
-                />
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  className="pointer-events-none absolute left-3.5 top-2.5 h-3.5 w-3.5 text-white/40"
-                >
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="m20 20-3.5-3.5" />
-                </svg>
-              </div>
-            </div>
-
-            {/* Tracklist */}
-            <div className="space-y-2.5">
-              {homeBeats.map((beat, idx) => (
-                <BeatCard key={beat.id} beat={beat} index={idx} variant="row" />
-              ))}
-            </div>
 
             {/* Full Store Link */}
             <div className="mt-7 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-white/10 pt-6">
               <p className="text-xs text-white/45">
-                Pagos en ARS por <strong className="text-white/80">Mercado Pago</strong> o
-                en USD por <strong className="text-white/80">PayPal</strong> · Entrega
+                Pagos por <strong className="text-white/80">Mercado Pago</strong>,{" "}
+                <strong className="text-white/80">PayPal</strong> o{" "}
+                <strong className="text-white/80">CLABE (México)</strong> · Entrega
                 sin marcas de voz.
               </p>
               <Link
-                href="/beats"
+                href={`/beats?sala=${activeRoom}`}
                 className="btn-crimson px-6 py-3 text-xs sm:text-sm"
               >
-                Abrir Catálogo Completo ({catalog.beats.length} Beats) →
+                Abrir Sala {BEAT_ROOMS_META[activeRoom].label} →
               </Link>
             </div>
           </div>

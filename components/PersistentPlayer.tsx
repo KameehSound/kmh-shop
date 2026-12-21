@@ -2,7 +2,11 @@
 
 import React from "react";
 import { useMarketplace } from "./MarketplaceProvider";
-import { getBeatLicensePrice } from "@/lib/types";
+import {
+  BEAT_ROOMS_META,
+  getBeatLicensePrice,
+  getBeatRoom,
+} from "@/lib/types";
 
 function formatClock(seconds: number): string {
   if (!seconds || !Number.isFinite(seconds)) return "0:00";
@@ -36,6 +40,7 @@ export function PersistentPlayer() {
     ? getBeatLicensePrice(currentBeat, baseLicense)
     : 24;
   const pct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+  const roomLabel = BEAT_ROOMS_META[getBeatRoom(currentBeat)].label;
 
   return (
     <div
@@ -84,9 +89,14 @@ export function PersistentPlayer() {
             )}
           </div>
           <div className="min-w-0">
-            <p className="truncate text-sm font-bold uppercase tracking-wide text-white">
-              {currentBeat.title}
-            </p>
+            <div className="flex items-center gap-2">
+              <p className="truncate text-sm font-bold uppercase tracking-wide text-white">
+                {currentBeat.title}
+              </p>
+              <span className="hidden sm:inline-block shrink-0 rounded-full bg-white/10 px-2 py-0.5 font-mono text-[10px] uppercase text-white/75">
+                {roomLabel}
+              </span>
+            </div>
             <p className="truncate text-xs text-white/50">
               {currentBeat.genre} · {currentBeat.bpm} BPM · {currentBeat.key}
             </p>
