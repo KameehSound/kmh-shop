@@ -1,6 +1,12 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { MarketplaceProvider } from "@/components/MarketplaceProvider";
+import { Navbar } from "@/components/Navbar";
+import { Footer } from "@/components/Footer";
+import { LicenseModal } from "@/components/LicenseModal";
+import { CartDrawer } from "@/components/CartDrawer";
+import { PersistentPlayer } from "@/components/PersistentPlayer";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -13,8 +19,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "KAMEEH - Sound Design",
-  description: "Trap, Hip Hop, Lo-Fi, Sound Design, Beats, Music Production",
+  title: "KAMEEH — Beat Marketplace, Mix & Sound Design",
+  description:
+    "Tienda oficial de beats de Kameeh. Trap, Drill, R&B y Emotional con licencias MP3, WAV, Trackouts/Stems y Exclusivas, más servicios de Mix & Master.",
 };
 
 export default function RootLayout({
@@ -24,10 +31,19 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
+      lang="es"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col bg-[#09090b] text-[#f4efe6]">
+        <MarketplaceProvider>
+          <Navbar />
+          <div className="flex-1 relative z-10">{children}</div>
+          <Footer />
+          <LicenseModal />
+          <CartDrawer />
+          <PersistentPlayer />
+        </MarketplaceProvider>
+      </body>
     </html>
   );
 }
