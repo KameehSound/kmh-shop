@@ -1,234 +1,139 @@
-export default function Services() {
+"use client";
 
-  const whatsapp = "https://wa.me/5493813527066?text=Hola%20Kameeh,%20quiero%20consultar%20por%20un%20servicio";
+import React from "react";
+import Link from "next/link";
+import { FaqAccordion } from "@/components/FaqAccordion";
 
+const SERVICES_LIST = [
+  {
+    title: "MEZCLA & MASTERING",
+    price: "$40 - $80 USD",
+    subtitle:
+      "Mezcla vocal e instrumental detallada lista para plataformas digitales (Spotify, Apple Music, YouTube) con claridad, pegada y carácter.",
+    features: [
+      "Balance frecuencial, limpieza y edición precisa de voces",
+      "Afinación vocal natural o moderna según la identidad del track",
+      "EQ, compresión, saturación y diseño espacial tridimensional",
+      "Mastering final al estándar comercial competitivo",
+      "Revisiones incluidas hasta cerrar la mezcla definitiva",
+    ],
+    image: "/studio/mix-console.jpg",
+    serviceParam: "Mezcla & Mastering",
+  },
+  {
+    title: "BEAT PERSONALIZADO",
+    price: "Desde $80 USD",
+    subtitle:
+      "Instrumental compuesto y diseñado desde cero para potenciar tu voz y dirección artística, con cesión exclusiva 1 de 1.",
+    features: [
+      "Producción 100% exclusiva (el beat es únicamente tuyo)",
+      "Sesión guiada por tus referencias, tempo y registro vocal",
+      "Revisiones de estructura, drops y selección de sonidos",
+      "Entrega de Trackouts / Stems separados + WAV 24-bit + MP3",
+      "Derechos comerciales completos para distribución ilimitada",
+    ],
+    image: "/studio/custom-beat.jpg",
+    serviceParam: "Beat Personalizado",
+  },
+  {
+    title: "PRODUCCIÓN COMPLETA (FULL SINGLE)",
+    price: "Cotización a medida",
+    subtitle:
+      "Si querés trabajar tu sencillo completo de principio a fin: producción del beat exclusivo + dirección vocal + mezcla + mastering.",
+    features: [
+      "Cohesión total al mezclar desde las sesiones nativas del beat",
+      "Asesoría en estructura comercial, arreglos y coros",
+      "Entrega de Master principal, instrumental, acapella y performance",
+    ],
+    image: "/studio/full-production.jpg",
+    serviceParam: "Producción Completa",
+  },
+];
 
+export default function ServicesPage() {
   return (
-    <main className="min-h-screen bg-[#f5f1e8] text-black">
-
-
-      {/* NAVBAR */}
-
-      <header className="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-8 py-5 border-b border-black/10 bg-[#f5f1e8]/80 backdrop-blur">
-
-
-        <h1 className="text-lg font-bold tracking-widest">
-          KAMEEH
-        </h1>
-
-
-
-        <nav className="flex gap-3 text-sm">
-
-
-          <a
-            href="/portfolio"
-            className="px-4 py-2 bg-white/70 shadow-sm rounded-full hover:-translate-y-1 transition"
-          >
-            Portfolio
-          </a>
-
-
-          <a
-            href="/beats"
-            className="px-4 py-2 bg-white/70 shadow-sm rounded-full hover:-translate-y-1 transition"
-          >
-            Beats
-          </a>
-
-
-          <a
-            href="/services"
-            className="px-4 py-2 bg-black text-white rounded-full shadow-lg"
-          >
-            Servicios
-          </a>
-
-
-          <a
-            href="/contacto"
-            className="px-4 py-2 bg-white/70 shadow-sm rounded-full hover:-translate-y-1 transition"
-          >
-            Contacto
-          </a>
-
-
-        </nav>
-
-
-      </header>
-
-
-
-
-      {/* BACK HOME BUTTON */}
-
-      <a
-        href="/"
-        className="fixed top-24 left-6 z-50 w-12 h-12 bg-black text-white rounded-full flex items-center justify-center shadow-xl hover:scale-110 transition"
-      >
-        ←
-      </a>
-
-
-
-
-
-      <section className="pt-32 px-8 pb-20">
-
-
-        <h1 className="text-4xl font-bold mb-10">
-          SERVICIOS
-        </h1>
-
-
-
-        <div className="grid md:grid-cols-2 gap-6 max-w-5xl mx-auto">
-
-
-
-
-
-          {/* MIX MASTER */}
-
-          <div className="bg-white shadow-lg hover:shadow-xl transition p-6 rounded-2xl flex flex-col">
-
-
-            <h2 className="text-2xl font-semibold">
-              Mix & Master
-            </h2>
-
-
-            <p className="text-black/60 mt-2">
-              Mezcla profesional lista para plataformas (Spotify, YouTube, etc).
-            </p>
-
-
-
-            <ul className="mt-4 text-sm text-black/70 space-y-1">
-
-              <li>✔ Balance profesional</li>
-              <li>✔ EQ + compresión + efectos</li>
-              <li>✔ Master listo para streaming</li>
-
-            </ul>
-
-
-
-            <p className="mt-5 font-bold">
-              $40 - $80
-            </p>
-
-
-
-            <a
-              href={whatsapp}
-              target="_blank"
-              className="mt-auto w-full flex items-center justify-center gap-3 px-6 py-3 bg-green-500 text-white rounded-full font-medium shadow-lg hover:scale-105 transition"
-            >
-
-              <svg
-                viewBox="0 0 32 32"
-                className="w-5 h-5 fill-white"
-              >
-                <path d="M16 3C8.82 3 3 8.82 3 16c0 2.3.6 4.45 1.65 6.32L3 29l6.85-1.78A12.9 12.9 0 0016 29c7.18 0 13-5.82 13-13S23.18 3 16 3zm0 23.5c-2.05 0-3.96-.6-5.57-1.63l-.4-.25-4.06 1.05 1.08-3.95-.26-.42A10.5 10.5 0 015.5 16c0-5.8 4.7-10.5 10.5-10.5S26.5 10.2 26.5 16 21.8 26.5 16 26.5z"/>
-              </svg>
-
-              Contactar
-
-            </a>
-
-
-
-          </div>
-
-
-
-
-
-
-
-          {/* BEAT CUSTOM */}
-
-          <div className="bg-white shadow-lg hover:shadow-xl transition p-6 rounded-2xl flex flex-col">
-
-
-            <h2 className="text-2xl font-semibold">
-              Beat Personalizado
-            </h2>
-
-
-
-            <p className="text-black/60 mt-2">
-              Beat hecho a medida para potenciar tu sonido.
-            </p>
-
-
-
-
-            <ul className="mt-4 text-sm text-black/70 space-y-1">
-
-              <li>✔ Exclusivo para ti</li>
-              <li>✔ Revisiones incluidas</li>
-              <li>✔ Uso comercial completo</li>
-
-            </ul>
-
-
-
-            <p className="mt-5 font-bold">
-              Desde $80
-            </p>
-
-
-
-
-            <a
-              href={whatsapp}
-              target="_blank"
-              className="mt-auto w-full flex items-center justify-center gap-3 px-6 py-3 bg-green-500 text-white rounded-full font-medium shadow-lg hover:scale-105 transition"
-            >
-
-              <svg
-                viewBox="0 0 32 32"
-                className="w-5 h-5 fill-white"
-              >
-                <path d="M16 3C8.82 3 3 8.82 3 16c0 2.3.6 4.45 1.65 6.32L3 29l6.85-1.78A12.9 12.9 0 0016 29c7.18 0 13-5.82 13-13S23.18 3 16 3zm0 23.5c-2.05 0-3.96-.6-5.57-1.63l-.4-.25-4.06 1.05 1.08-3.95-.26-.42A10.5 10.5 0 015.5 16c0-5.8 4.7-10.5 10.5-10.5S26.5 10.2 26.5 16 21.8 26.5 16 26.5z"/>
-              </svg>
-
-
-              Contactar
-
-            </a>
-
-
-
-          </div>
-
-
-
-
+    <main className="stage-spotlight-hero min-h-screen bg-black pb-24 pt-28 sm:pt-36">
+      <div className="mx-auto max-w-[1120px] px-5 md:px-8">
+        <div className="text-center max-w-2xl mx-auto">
+          <span className="section-dash" />
+          <h1 className="font-display-upper mt-4 text-4xl font-black sm:text-6xl">
+            <span className="text-white">¿QUÉ NECESITA </span>
+            <span className="text-white/48">TU CANCIÓN?</span>
+          </h1>
+          <p className="mt-4 text-sm sm:text-base text-white/55">
+            Servicios de ingeniería y producción musical a medida para que tu
+            próximo lanzamiento compita al nivel de las grandes playlists.
+          </p>
         </div>
 
+        {/* Detailed Horizontal Studio Cards */}
+        <div className="mt-14 space-y-8">
+          {SERVICES_LIST.map((srv) => (
+            <article
+              key={srv.title}
+              className="crivas-card grid items-center gap-8 p-6 sm:p-9 lg:grid-cols-12"
+            >
+              <div className="lg:col-span-6 flex flex-col items-start">
+                <span className="section-dash" />
+                <div className="mt-4 flex flex-wrap items-baseline gap-3">
+                  <h2 className="font-display-upper text-2xl sm:text-3xl font-bold text-white">
+                    {srv.title}
+                  </h2>
+                  <span className="rounded-full bg-white/[0.08] px-3 py-0.5 font-mono text-xs text-white/85">
+                    {srv.price}
+                  </span>
+                </div>
 
+                <p className="mt-3 text-sm leading-relaxed text-white/55">
+                  {srv.subtitle}
+                </p>
 
-      </section>
+                <ul className="mt-5 space-y-2 text-xs sm:text-sm text-white/80">
+                  {srv.features.map((f, i) => (
+                    <li key={i} className="flex items-start gap-2.5">
+                      <span className="text-[#c2021f] font-bold">✓</span>
+                      <span>{f}</span>
+                    </li>
+                  ))}
+                </ul>
 
-  {/* WHATSAPP FLOATING BUTTON */}
-      <a
-        href="https://wa.me/5493813527066"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="fixed bottom-6 right-6 z-50 w-16 h-16 bg-green-500 rounded-full shadow-xl flex items-center justify-center hover:scale-110 transition"
-      >
-        <svg
-          viewBox="0 0 32 32"
-          className="w-9 h-9 fill-white"
-        >
-          <path d="M16 3C8.82 3 3 8.82 3 16c0 2.3.6 4.45 1.65 6.32L3 29l6.85-1.78A12.9 12.9 0 0016 29c7.18 0 13-5.82 13-13S23.18 3 16 3zm0 23.5c-2.05 0-3.96-.6-5.57-1.63l-.4-.25-4.06 1.05 1.08-3.95-.26-.42A10.5 10.5 0 015.5 16c0-5.8 4.7-10.5 10.5-10.5S26.5 10.2 26.5 16 21.8 26.5 16 26.5zm5.76-7.85c-.32-.16-1.9-.94-2.2-1.04-.3-.1-.52-.16-.74.16-.22.32-.85 1.04-1.04 1.25-.19.22-.38.24-.7.08-.32-.16-1.34-.49-2.55-1.57-.94-.84-1.57-1.88-1.76-2.2-.18-.32-.02-.5.14-.66.14-.14.32-.38.48-.57.16-.19.22-.32.32-.54.1-.22.05-.4-.02-.57-.08-.16-.74-1.78-1.02-2.44-.27-.65-.55-.56-.74-.57h-.63c-.22 0-.57.08-.87.4-.3.32-1.14 1.12-1.14 2.72s1.17 3.16 1.33 3.38c.16.22 2.3 3.5 5.58 4.9.78.34 1.39.54 1.86.7.78.25 1.5.21 2.06.13.63-.1 1.9-.78 2.17-1.54.27-.76.27-1.41.19-1.55-.08-.13-.3-.21-.62-.37z"/>
-        </svg>
-      </a>
+                <div className="mt-7 flex flex-wrap gap-3">
+                  <Link
+                    href={`/contacto?servicio=${encodeURIComponent(
+                      srv.serviceParam
+                    )}`}
+                    className="btn-crimson px-7 py-3 text-sm"
+                  >
+                    Solicitar {srv.title.split(" ")[0]} →
+                  </Link>
+                </div>
+              </div>
 
+              <div className="lg:col-span-6">
+                <div className="aspect-[16/10] w-full overflow-hidden rounded-[8px] bg-black border border-white/10">
+                  <img
+                    src={srv.image}
+                    alt={srv.title}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+
+        {/* FAQ */}
+        <section className="mt-24">
+          <div className="text-center mb-12">
+            <span className="section-dash" />
+            <h2 className="font-display-upper mt-4 text-3xl font-bold sm:text-4xl">
+              <span className="text-white">PREGUNTAS </span>
+              <span className="text-white/48">FRECUENTES.</span>
+            </h2>
+          </div>
+          <FaqAccordion />
+        </section>
+      </div>
     </main>
   );
 }

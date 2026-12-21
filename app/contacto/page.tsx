@@ -1,308 +1,257 @@
-export default function Contacto() {
+"use client";
 
-  const whatsapp =
-    "https://wa.me/5493813527066?text=Hola%20Kameeh,%20quiero%20trabajar%20en%20un%20proyecto";
+import React, { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useMarketplace } from "@/components/MarketplaceProvider";
+import { FaqAccordion } from "@/components/FaqAccordion";
 
+const SERVICE_OPTIONS = [
+  "Mezcla & Mastering",
+  "Beat Personalizado",
+  "Producción Completa",
+  "Licencia / Beat Exclusivo",
+  "Consulta General",
+];
 
-  const instagram =
-    "https://instagram.com/kameeh_";
+function ContactIntakeForm() {
+  const { catalog } = useMarketplace();
+  const searchParams = useSearchParams();
+  const waClean = catalog.settings.whatsappNumber.replace(/\D/g, "");
 
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [service, setService] = useState("Mezcla & Mastering");
+  const [projectTitle, setProjectTitle] = useState("");
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    const incoming = searchParams.get("servicio");
+    if (incoming) {
+      const match = SERVICE_OPTIONS.find(
+        (opt) => opt.toLowerCase() === incoming.toLowerCase()
+      );
+      setService(match || incoming);
+    }
+  }, [searchParams]);
+
+  const buildInquiryText = () => {
+    return [
+      `Hola Kameeh! Soy ${name.trim() || "un artista"}.`,
+      `Servicio de interés: ${service}`,
+      projectTitle.trim() ? `Proyecto / Canción: ${projectTitle.trim()}` : null,
+      email.trim() ? `Email: ${email.trim()}` : null,
+      "",
+      message.trim() || "Me gustaría trabajar mi próximo lanzamiento con vos.",
+    ]
+      .filter(Boolean)
+      .join("\n");
+  };
+
+  const handleSubmitWhatsApp = (e: React.FormEvent) => {
+    e.preventDefault();
+    const url = `https://wa.me/${waClean}?text=${encodeURIComponent(
+      buildInquiryText()
+    )}`;
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+
+  const mailtoUrl = `mailto:${
+    catalog.settings.contactEmail
+  }?subject=${encodeURIComponent(
+    `${service} — ${projectTitle.trim() || name.trim() || "Proyecto Musical"}`
+  )}&body=${encodeURIComponent(buildInquiryText())}`;
 
   return (
-
-    <main className="min-h-screen bg-[#f5f1e8] text-black">
-
-
-
-      {/* NAVBAR */}
-
-      <header className="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-8 py-5 border-b border-black/10 bg-[#f5f1e8]/80 backdrop-blur">
-
-
-        <h1 className="text-lg font-bold tracking-widest">
-          KAMEEH
-        </h1>
-
-
-
-        <nav className="flex gap-3 text-sm">
-
-
-          <a
-            href="/portfolio"
-            className="px-4 py-2 bg-white/70 shadow-sm rounded-full hover:-translate-y-1 transition"
-          >
-            Portfolio
-          </a>
-
-
-          <a
-            href="/beats"
-            className="px-4 py-2 bg-white/70 shadow-sm rounded-full hover:-translate-y-1 transition"
-          >
-            Beats
-          </a>
-
-
-          <a
-            href="/services"
-            className="px-4 py-2 bg-white/70 shadow-sm rounded-full hover:-translate-y-1 transition"
-          >
-            Servicios
-          </a>
-
-
-          <a
-            href="/contacto"
-            className="px-4 py-2 bg-black text-white rounded-full shadow-lg"
-          >
-            Contacto
-          </a>
-
-
-        </nav>
-
-
-      </header>
-
-
-
-
-
-      {/* VOLVER HOME */}
-
-      <a
-        href="/"
-        className="fixed top-24 left-6 z-50 w-12 h-12 bg-black text-white rounded-full flex items-center justify-center shadow-xl hover:scale-110 transition"
+    <div className="mx-auto mt-10 max-w-[640px]">
+      <form
+        onSubmit={handleSubmitWhatsApp}
+        className="crivas-card p-6 sm:p-9 space-y-5"
       >
-        ←
-      </a>
-
-
-
-
-
-
-
-      <section className="pt-32 px-8 pb-20">
-
-
-        <div className="grid lg:grid-cols-5 gap-10 max-w-7xl mx-auto">
-
-
-
-
-
-
-          {/* FORMULARIO */}
-
-
-          <div className="lg:col-span-3">
-
-
-            <h1 className="text-4xl font-bold mb-6">
-              Contacto
-            </h1>
-
-
-
-            <p className="text-black/60 mb-10 max-w-xl">
-
-              ¿Querés trabajar conmigo?
-              Mandame tu idea, tu proyecto o tu referencia y te respondo lo antes posible.
-
-            </p>
-
-
-
-
-
-
-            {/* BOTONES */}
-
-            <div className="flex flex-col md:flex-row gap-4 mb-10">
-
-
-
-              {/* WHATSAPP */}
-
-              <a
-                href={whatsapp}
-                target="_blank"
-                className="flex items-center justify-center gap-3 px-8 py-4 bg-green-500 text-white rounded-full shadow-lg hover:scale-105 transition"
-              >
-
-
-                <svg
-                  viewBox="0 0 32 32"
-                  className="w-6 h-6 fill-white"
-                >
-
-                  <path d="M16 3C8.8 3 3 8.8 3 16c0 2.3.6 4.5 1.7 6.4L3 29l6.8-1.8A13 13 0 0016 29c7.2 0 13-5.8 13-13S23.2 3 16 3z"/>
-
-                </svg>
-
-
-                WhatsApp
-
-
-              </a>
-
-
-
-
-
-
-
-              {/* INSTAGRAM */}
-
-              <a
-                href={instagram}
-                target="_blank"
-                className="flex items-center justify-center gap-3 px-8 py-4 bg-black text-white rounded-full shadow-lg hover:scale-105 transition"
-              >
-
-
-                <svg
-                  viewBox="0 0 24 24"
-                  className="w-6 h-6 fill-white"
-                >
-
-                  <path d="M7 2C4.2 2 2 4.2 2 7v10c0 2.8 2.2 5 5 5h10c2.8 0 5-2.2 5-5V7c0-2.8-2.2-5-5-5H7zm10 2c1.7 0 3 1.3 3 3v10c0 1.7-1.3 3-3 3H7c-1.7 0-3-1.3-3-3V7c0-1.7 1.3-3 3-3h10zm-5 3.5A4.5 4.5 0 1012 16.5 4.5 4.5 0 0012 7.5zm0 7.5a3 3 0 110-6 3 3 0 010 6z"/>
-
-                </svg>
-
-
-
-                Instagram
-
-
-              </a>
-
-
-
-            </div>
-
-
-
-
-
-
-
-            {/* FORM */}
-
-            <div className="max-w-xl space-y-4">
-
-
-              <input
-                className="w-full p-4 border border-black/20 rounded-xl bg-white"
-                placeholder="Tu nombre"
-              />
-
-
-
-              <input
-                className="w-full p-4 border border-black/20 rounded-xl bg-white"
-                placeholder="Tu email"
-              />
-
-
-
-              <textarea
-                className="w-full p-4 border border-black/20 rounded-xl h-40 bg-white"
-                placeholder="Tu mensaje / proyecto"
-              />
-
-
-
-              <button
-                className="w-full px-6 py-4 bg-black text-white rounded-full shadow-lg hover:scale-105 transition"
-              >
-
-                Enviar mensaje
-
-              </button>
-
-
-
-            </div>
-
-
-
-          </div>
-
-
-
-
-
-
-
-
-
-          {/* HERO IMAGEN */}
-
-          <div className="lg:col-span-2">
-
-
-            <div
-              className="h-full min-h-[650px] rounded-3xl overflow-hidden shadow-xl bg-cover bg-center"
-              style={{
-                backgroundImage:
-                "url('/covers/kmh.png')"
-              }}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label
+              htmlFor="contact-name"
+              className="block text-xs font-medium text-white/75 mb-2"
             >
-
-
-              <div className="h-full bg-black/40 flex items-end p-10">
-
-
-                <h2 className="text-white text-5xl font-bold leading-tight">
-
-                  Tu sonido.
-                  <br/>
-                  Mi producción.
-
-                </h2>
-
-
-              </div>
-
-
-            </div>
-
-
+              Nombre / Artista *
+            </label>
+            <input
+              id="contact-name"
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Tu nombre"
+              className="w-full rounded-[8px] bg-[#1e1e1e] border border-white/10 px-4 py-3 text-sm text-white placeholder:text-white/35 focus:border-white/40 focus:outline-none"
+            />
           </div>
 
-
-
-
-
-
+          <div>
+            <label
+              htmlFor="contact-email"
+              className="block text-xs font-medium text-white/75 mb-2"
+            >
+              Email *
+            </label>
+            <input
+              id="contact-email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="tu@email.com"
+              className="w-full rounded-[8px] bg-[#1e1e1e] border border-white/10 px-4 py-3 text-sm text-white placeholder:text-white/35 focus:border-white/40 focus:outline-none"
+            />
+          </div>
         </div>
 
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label
+              htmlFor="contact-type"
+              className="block text-xs font-medium text-white/75 mb-2"
+            >
+              Servicio de interés *
+            </label>
+            <select
+              id="contact-type"
+              value={service}
+              onChange={(e) => setService(e.target.value)}
+              className="w-full rounded-[8px] bg-[#1e1e1e] border border-white/10 px-4 py-3 text-sm text-white focus:border-white/40 focus:outline-none"
+            >
+              {SERVICE_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
+          </div>
 
+          <div>
+            <label
+              htmlFor="contact-title"
+              className="block text-xs font-medium text-white/75 mb-2"
+            >
+              Título de la canción / proyecto
+            </label>
+            <input
+              id="contact-title"
+              type="text"
+              value={projectTitle}
+              onChange={(e) => setProjectTitle(e.target.value)}
+              placeholder="Ej. Single / EP 4 tracks"
+              className="w-full rounded-[8px] bg-[#1e1e1e] border border-white/10 px-4 py-3 text-sm text-white placeholder:text-white/35 focus:border-white/40 focus:outline-none"
+            />
+          </div>
+        </div>
 
-      </section>
+        <div>
+          <label
+            htmlFor="contact-message"
+            className="block text-xs font-medium text-white/75 mb-2"
+          >
+            Cuéntame de tu proyecto *
+          </label>
+          <textarea
+            id="contact-message"
+            rows={4}
+            required
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            placeholder="Referencias sonoras, cantidad de pistas o fecha objetivo de lanzamiento..."
+            className="w-full rounded-[8px] bg-[#1e1e1e] border border-white/10 px-4 py-3 text-sm text-white placeholder:text-white/35 focus:border-white/40 focus:outline-none"
+          />
+        </div>
 
-   {/* WHATSAPP FLOATING BUTTON */}
-      <a
-        href="https://wa.me/5493813527066"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="fixed bottom-6 right-6 z-50 w-16 h-16 bg-green-500 rounded-full shadow-xl flex items-center justify-center hover:scale-110 transition"
-      >
-        <svg
-          viewBox="0 0 32 32"
-          className="w-9 h-9 fill-white"
+        <button
+          type="submit"
+          id="contact-send-whatsapp-btn"
+          className="btn-crimson w-full py-3.5 text-sm cursor-pointer"
         >
-          <path d="M16 3C8.82 3 3 8.82 3 16c0 2.3.6 4.45 1.65 6.32L3 29l6.85-1.78A12.9 12.9 0 0016 29c7.18 0 13-5.82 13-13S23.18 3 16 3zm0 23.5c-2.05 0-3.96-.6-5.57-1.63l-.4-.25-4.06 1.05 1.08-3.95-.26-.42A10.5 10.5 0 015.5 16c0-5.8 4.7-10.5 10.5-10.5S26.5 10.2 26.5 16 21.8 26.5 16 26.5zm5.76-7.85c-.32-.16-1.9-.94-2.2-1.04-.3-.1-.52-.16-.74.16-.22.32-.85 1.04-1.04 1.25-.19.22-.38.24-.7.08-.32-.16-1.34-.49-2.55-1.57-.94-.84-1.57-1.88-1.76-2.2-.18-.32-.02-.5.14-.66.14-.14.32-.38.48-.57.16-.19.22-.32.32-.54.1-.22.05-.4-.02-.57-.08-.16-.74-1.78-1.02-2.44-.27-.65-.55-.56-.74-.57h-.63c-.22 0-.57.08-.87.4-.3.32-1.14 1.12-1.14 2.72s1.17 3.16 1.33 3.38c.16.22 2.3 3.5 5.58 4.9.78.34 1.39.54 1.86.7.78.25 1.5.21 2.06.13.63-.1 1.9-.78 2.17-1.54.27-.76.27-1.41.19-1.55-.08-.13-.3-.21-.62-.37z"/>
-        </svg>
-      </a>
+          Enviar mensaje por WhatsApp
+        </button>
 
-
-
-    </main>
-
+        <div className="text-center">
+          <a
+            href={mailtoUrl}
+            id="contact-send-email-btn"
+            className="text-xs text-white/50 hover:text-white underline underline-offset-4"
+          >
+            ¿Preferís correo? Enviar consulta por Email →
+          </a>
+        </div>
+      </form>
+    </div>
   );
+}
 
+export default function ContactoPage() {
+  const { catalog } = useMarketplace();
+  const waClean = catalog.settings.whatsappNumber.replace(/\D/g, "");
+
+  return (
+    <main className="stage-spotlight-hero min-h-screen bg-black pb-24 pt-28 sm:pt-36">
+      <div className="mx-auto max-w-[1120px] px-5 md:px-8">
+        {/* Centered Header + Inline Direct Channels (exact Crivas /contact layout) */}
+        <div className="text-center max-w-2xl mx-auto">
+          <span className="section-dash" />
+          <h1 className="font-display-upper mt-4 text-4xl font-black sm:text-6xl">
+            <span className="text-white">PONGÁMONOS </span>
+            <span className="text-white/48">EN CONTACTO.</span>
+          </h1>
+
+          {/* Inline Channels separated by vertical hairlines */}
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs sm:text-sm text-white/65">
+            <a
+              href={`mailto:${catalog.settings.contactEmail}`}
+              className="hover:text-white transition"
+            >
+              {catalog.settings.contactEmail}
+            </a>
+            <span className="hidden sm:inline-block h-3.5 w-[1px] bg-white/20" />
+            <a
+              href={`https://wa.me/${waClean}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-white transition"
+            >
+              WhatsApp Directo
+            </a>
+            <span className="hidden sm:inline-block h-3.5 w-[1px] bg-white/20" />
+            <a
+              href={catalog.settings.instagramUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-white transition"
+            >
+              Instagram: @kameeh_
+            </a>
+          </div>
+        </div>
+
+        {/* Centered #141414 Intake Card */}
+        <Suspense
+          fallback={
+            <div className="mx-auto mt-10 max-w-[640px] crivas-card p-8 text-center text-sm text-white/50">
+              Cargando formulario...
+            </div>
+          }
+        >
+          <ContactIntakeForm />
+        </Suspense>
+
+        {/* Reusable FAQ Accordion below intake form */}
+        <section className="mt-24">
+          <div className="text-center mb-12">
+            <span className="section-dash" />
+            <h2 className="font-display-upper mt-4 text-3xl font-bold sm:text-4xl">
+              <span className="text-white">¿TIENES </span>
+              <span className="text-white/48">PREGUNTAS?</span>
+            </h2>
+          </div>
+          <FaqAccordion />
+        </section>
+      </div>
+    </main>
+  );
 }

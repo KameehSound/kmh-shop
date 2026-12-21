@@ -1,0 +1,445 @@
+{
+  "beats": [
+    {
+      "id": "aura",
+      "title": "Aura",
+      "bpm": 121,
+      "key": "F# Minor",
+      "genre": "Trap",
+      "tags": ["Dark Trap", "Analog", "Atmospheric"],
+      "audioUrl": "/beats/aura 121.mp3",
+      "coverUrl": "/covers/aura.jpg",
+      "featured": true,
+      "soldOut": false,
+      "prices": {
+        "mp3": 24,
+        "wav": 39,
+        "stems": 79,
+        "exclusive": 240
+      },
+      "createdAt": "2026-12-01T12:00:00.000Z"
+    },
+    {
+      "id": "drake-state-mind",
+      "title": "Drake State Mind",
+      "bpm": 141,
+      "key": "C# Minor",
+      "genre": "Trap",
+      "tags": ["Late Night", "Toronto Vibe", "808"],
+      "audioUrl": "/beats/Drake 141.mp3",
+      "coverUrl": "/covers/drake.jpg",
+      "featured": true,
+      "soldOut": false,
+      "prices": {
+        "mp3": 24,
+        "wav": 39,
+        "stems": 79,
+        "exclusive": 260
+      },
+      "createdAt": "2026-12-02T12:00:00.000Z"
+    },
+    {
+      "id": "juno",
+      "title": "Juno",
+      "bpm": 130,
+      "key": "G Minor",
+      "genre": "Drill",
+      "tags": ["Synth", "Hard 808", "Street"],
+      "audioUrl": "/beats/Juno 130Bpm.mp3",
+      "coverUrl": "/covers/juno.jpg",
+      "featured": true,
+      "soldOut": false,
+      "prices": {
+        "mp3": 24,
+        "wav": 39,
+        "stems": 79,
+        "exclusive": 240
+      },
+      "createdAt": "2026-12-03T12:00:00.000Z"
+    },
+    {
+      "id": "rhodes",
+      "title": "Rhodes",
+      "bpm": 95,
+      "key": "A Minor",
+      "genre": "R&B",
+      "tags": ["Soulful Keys", "Smooth", "Warm"],
+      "audioUrl": "/beats/Rhodes 95.mp3",
+      "coverUrl": "/covers/rhodes.jpg",
+      "featured": true,
+      "soldOut": false,
+      "prices": {
+        "mp3": 24,
+        "wav": 39,
+        "stems": 79,
+        "exclusive": 240
+      },
+      "createdAt": "2026-12-04T12:00:00.000Z"
+    },
+    {
+      "id": "slatt",
+      "title": "Slatt",
+      "bpm": 140,
+      "key": "D Minor",
+      "genre": "Trap",
+      "tags": ["Aggressive", "Club", "Heavy Bass"],
+      "audioUrl": "/beats/Slatt 140.mp3",
+      "coverUrl": "/covers/slatt.jpg",
+      "featured": true,
+      "soldOut": false,
+      "prices": {
+        "mp3": 24,
+        "wav": 39,
+        "stems": 79,
+        "exclusive": 280
+      },
+      "createdAt": "2026-12-05T12:00:00.000Z"
+    },
+    {
+      "id": "london",
+      "title": "London",
+      "bpm": 114,
+      "key": "E Minor",
+      "genre": "Emotional",
+      "tags": ["Melodic", "Nocturnal", "UK Vibe"],
+      "audioUrl": "/beats/london 114.mp3",
+      "coverUrl": "/covers/london.jpg",
+      "featured": false,
+      "soldOut": false,
+      "prices": {
+        "mp3": 24,
+        "wav": 39,
+        "stems": 79,
+        "exclusive": 240
+      },
+      "createdAt": "2026-12-06T12:00:00.000Z"
+    },
+    {
+      "id": "marte",
+      "title": "Marte",
+      "bpm": 140,
+      "key": "C Minor",
+      "genre": "Trap",
+      "tags": ["Futuristic", "Space", "Bounce"],
+      "audioUrl": "/beats/Marte 140.mp3",
+      "coverUrl": "/covers/marte.jpg",
+      "featured": true,
+      "soldOut": false,
+      "prices": {
+        "mp3": 24,
+        "wav": 39,
+        "stems": 79,
+        "exclusive": 250
+      },
+      "createdAt": "2026-12-07T12:00:00.000Z"
+    },
+    {
+      "id": "nico",
+      "title": "Nico",
+      "bpm": 126,
+      "key": "Bb Minor",
+      "genre": "R&B",
+      "tags": ["Vinyl", "Late Night", "Groove"],
+      "audioUrl": "/beats/Nico 126.mp3",
+      "coverUrl": "/covers/nico.jpg",
+      "featured": false,
+      "soldOut": false,
+      "prices": {
+        "mp3": 24,
+        "wav": 39,
+        "stems": 79,
+        "exclusive": 240
+      },
+      "createdAt": "2026-12-08T12:00:00.000Z"
+    },
+    {
+      "id": "oscure",
+      "title": "Oscure",
+      "bpm": 114,
+      "key": "F Minor",
+      "genre": "Drill",
+      "tags": ["Dark Drill", "Gritty", "Sliding 808"],
+      "audioUrl": "/beats/oscure 114.mp3",
+      "coverUrl": "/covers/oscure.jpg",
+      "featured": false,
+      "soldOut": false,
+      "prices": {
+        "mp3": 24,
+        "wav": 39,
+        "stems": 79,
+        "exclusive": 240
+      },
+      "createdAt": "2026-12-09T12:00:00.000Z"
+    },
+    {
+      "id": "san-martin",
+      "title": "San Martin",
+      "bpm": 206,
+      "key": "Ab Minor",
+      "genre": "Emotional",
+      "tags": ["Cinematic", "Double Time", "Introspective"],
+      "audioUrl": "/beats/san martin 206.mp3",
+      "coverUrl": "/covers/san-martin.jpg",
+      "featured": false,
+      "soldOut": false,
+      "prices": {
+        "mp3": 24,
+        "wav": 39,
+        "stems": 79,
+        "exclusive": 240
+      },
+      "createdAt": "2026-12-10T12:00:00.000Z"
+    }
+  ],
+  "licenses": [
+    {
+      "id": "mp3",
+      "name": "MP3 Lease",
+      "shortName": "MP3",
+      "defaultPrice": 24,
+      "filesIncluded": "MP3 320kbps sin tags",
+      "streamsLimit": "Hasta 50.000 streams",
+      "features": [
+        "Archivo MP3 320kbps alta calidad (sin marcas de voz)",
+        "Hasta 50.000 reproducciones en Spotify / Apple Music",
+        "1 videoclip monetizado en YouTube",
+        "Entrega rápida + contrato de licencia"
+      ],
+      "isExclusive": false
+    },
+    {
+      "id": "wav",
+      "name": "WAV Studio Lease",
+      "shortName": "WAV",
+      "badge": "Más elegida",
+      "defaultPrice": 39,
+      "filesIncluded": "WAV 24-bit + MP3 sin tags",
+      "streamsLimit": "Hasta 250.000 streams",
+      "features": [
+        "Archivo WAV 24-bit sin compresión + MP3 320kbps",
+        "Hasta 250.000 reproducciones en plataformas digitales",
+        "Ideal para grabación vocal y mastering profesional",
+        "Shows en vivo y rotación radial incluidos"
+      ],
+      "isExclusive": false
+    },
+    {
+      "id": "stems",
+      "name": "Trackouts / Stems",
+      "shortName": "STEMS",
+      "badge": "Pro Mix",
+      "defaultPrice": 79,
+      "filesIncluded": "Stems WAV separados + WAV + MP3",
+      "streamsLimit": "Hasta 1.000.000 streams",
+      "features": [
+        "Todas las pistas individuales en WAV (Kick, 808, Synths, FX)",
+        "Control total para tu ingeniero de mezcla y mastering",
+        "Hasta 1.000.000 de reproducciones monetizadas",
+        "Incluye también master WAV + MP3 de referencia"
+      ],
+      "isExclusive": false
+    },
+    {
+      "id": "exclusive",
+      "name": "Derechos Exclusivos",
+      "shortName": "EXCLUSIVA",
+      "badge": "1 de 1",
+      "defaultPrice": 240,
+      "filesIncluded": "Stems WAV + WAV + MP3 + Exclusividad",
+      "streamsLimit": "Reproducciones ilimitadas",
+      "features": [
+        "El beat se retira definitivamente de la tienda tras tu compra",
+        "Reproducciones, ventas y shows 100% ilimitados",
+        "Incluye Trackouts/Stems completos + WAV 24-bit + MP3",
+        "Contrato de cesión exclusiva firmado por Kameeh"
+      ],
+      "isExclusive": true
+    }
+  ],
+  "promo": {
+    "enabled": true,
+    "buyCount": 2,
+    "freeCount": 1,
+    "title": "PROMO 2+1 GRATIS ACTIVA",
+    "subtitle": "Llevando 3 licencias Lease (MP3, WAV o Stems), la de menor valor se descuenta 100% automático en tu carrito.",
+    "appliesToExclusive": false
+  },
+  "settings": {
+    "mercadoPagoUrl": "https://link.mercadopago.com.ar/kameehsound",
+    "paypalUrl": "https://paypal.me/kameeh",
+    "whatsappNumber": "5493813527066",
+    "instagramUrl": "https://instagram.com/kameeh_",
+    "contactEmail": "kameehwav@gmail.com",
+    "currencyLabel": "USD"
+  },
+  "portfolio": [
+    {
+      "id": "mi-cadenon",
+      "title": "HombreJugo, Rari, Seven - Mi Cadenon",
+      "role": "Beat",
+      "views": "+150K",
+      "videoId": "39_v5OlmkPw",
+      "featured": true
+    },
+    {
+      "id": "eleven",
+      "title": "Rari, Jeygerty - Eleven",
+      "role": "Beat",
+      "views": "+55K",
+      "videoId": "TmrS2Ivhn6I",
+      "featured": true
+    },
+    {
+      "id": "fumxr-no-mata",
+      "title": "Teye - Fumxr no mata",
+      "role": "Beat + Mix y Master",
+      "views": "+40K",
+      "videoId": "DSR5lO5mU0E",
+      "featured": true
+    },
+    {
+      "id": "5-xvnvx",
+      "title": "HombreJugo, Revel Sam - 5 XVNVX",
+      "role": "Beat + Mix y Master",
+      "views": "+20K",
+      "videoId": "ctzH-ZXogIQ",
+      "featured": false
+    },
+    {
+      "id": "reina-de-pills",
+      "title": "Lalogri - Reina de pills",
+      "role": "Mix y Master",
+      "views": "+20K",
+      "videoId": "yUr6D1GPtHs",
+      "featured": true
+    },
+    {
+      "id": "anillo-azul",
+      "title": "Glazz - Anillo azul",
+      "role": "Beat + Mix y Master",
+      "views": "+10K",
+      "videoId": "TZYv1iyCeb4",
+      "featured": false
+    },
+    {
+      "id": "x-ebay",
+      "title": "Hombrejugo, Rari, Revel Sam - X-Ebay",
+      "role": "Beat",
+      "views": "+10K",
+      "videoId": "9INtIKIkLlw",
+      "featured": false
+    },
+    {
+      "id": "4to-ataque",
+      "title": "Santiki, Bles, Kameeh - 4to ataque",
+      "role": "Coproduced + Beat",
+      "views": "+6K",
+      "videoId": "KqPmXKnsHcg",
+      "featured": false
+    },
+    {
+      "id": "nubes",
+      "title": "Young Luisma, Habibi - Nubes",
+      "role": "Beat + Mix y Master",
+      "views": "+5K",
+      "videoId": "rS67TRJi2RY",
+      "featured": false
+    },
+    {
+      "id": "saint",
+      "title": "Rich Diggy - Saint",
+      "role": "Beat + Mix y Master",
+      "views": "+5K",
+      "videoId": "EXUy3Iu_ZVc",
+      "featured": false
+    },
+    {
+      "id": "up-next",
+      "title": "Memey - Up next",
+      "role": "Beat",
+      "views": "+5K",
+      "videoId": "5zFjaxd2YNg",
+      "featured": false
+    },
+    {
+      "id": "muy-tarde",
+      "title": "Lalogri - Muy tarde",
+      "role": "Mix y Master",
+      "views": "+5K",
+      "videoId": "fIuUB2vSuBw",
+      "featured": false
+    },
+    {
+      "id": "game-to-win",
+      "title": "CARCAM - GAME TO WIN",
+      "role": "Beat",
+      "views": "+3K",
+      "videoId": "m_6JLWKLUi8",
+      "featured": false
+    },
+    {
+      "id": "rompiendo-pastillas",
+      "title": "Doinker, Glazz - Rompiendo pastillas",
+      "role": "Beat + Mix y Master",
+      "views": "+3K",
+      "videoId": "fZpelOfEXqY",
+      "featured": false
+    },
+    {
+      "id": "dejate-querer",
+      "title": "Ran G - Dejate querer",
+      "role": "Beat + Mix y Master",
+      "views": "+3K",
+      "videoId": "B8zQ_DXmemI",
+      "featured": false
+    },
+    {
+      "id": "sin-guia",
+      "title": "Beerre - Sin guia",
+      "role": "Beat",
+      "views": "+2K",
+      "videoId": "11lqn5GH99c",
+      "featured": false
+    },
+    {
+      "id": "capsulon",
+      "title": "Nono, Prosa - Capsulon",
+      "role": "Beat",
+      "views": "+2K",
+      "videoId": "DaLTqJev_n4",
+      "featured": false
+    },
+    {
+      "id": "si-te-vas",
+      "title": "Thinker, Key B - Si te vas",
+      "role": "Beat",
+      "views": "+2K",
+      "videoId": "Q-kM8uPaGak",
+      "featured": false
+    },
+    {
+      "id": "drama-bandidos",
+      "title": "Lalogri - Drama Bandidos",
+      "role": "Beat",
+      "views": "+2K",
+      "videoId": "UebFVu1FfKM",
+      "featured": false
+    },
+    {
+      "id": "hallowen-drip",
+      "title": "Lalogri - Hallowen Drip",
+      "role": "Mix y Master",
+      "views": "+2K",
+      "videoId": "snPc00Z6VhI",
+      "featured": false
+    },
+    {
+      "id": "corta-venas",
+      "title": "Glazz, Marc Still - Corta venas",
+      "role": "Mix y Master",
+      "views": "+2K",
+      "videoId": "ejhE5gRRNTo",
+      "featured": false
+    }
+  ]
+}
