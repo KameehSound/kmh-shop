@@ -6,11 +6,7 @@
       "bpm": 121,
       "key": "F# Minor",
       "genre": "Trap",
-      "tags": [
-        "Dark Trap",
-        "Analog",
-        "Atmospheric"
-      ],
+      "tags": ["Dark Trap", "Analog", "Atmospheric"],
       "audioUrl": "/beats/aura 121.mp3",
       "coverUrl": "/covers/aura.jpg",
       "featured": true,
@@ -21,8 +17,7 @@
         "stems": 79,
         "exclusive": 240
       },
-      "createdAt": "2026-12-01T12:00:00.000Z",
-      "section": "urbano"
+      "createdAt": "2026-12-01T12:00:00.000Z"
     },
     {
       "id": "drake-state-mind",
@@ -30,11 +25,7 @@
       "bpm": 141,
       "key": "C# Minor",
       "genre": "Trap",
-      "tags": [
-        "Late Night",
-        "Toronto Vibe",
-        "808"
-      ],
+      "tags": ["Late Night", "Toronto Vibe", "808"],
       "audioUrl": "/beats/Drake 141.mp3",
       "coverUrl": "/covers/drake.jpg",
       "featured": true,
@@ -45,8 +36,7 @@
         "stems": 79,
         "exclusive": 260
       },
-      "createdAt": "2026-12-02T12:00:00.000Z",
-      "section": "urbano"
+      "createdAt": "2026-12-02T12:00:00.000Z"
     },
     {
       "id": "juno",
@@ -54,11 +44,7 @@
       "bpm": 130,
       "key": "G Minor",
       "genre": "Drill",
-      "tags": [
-        "Synth",
-        "Hard 808",
-        "Street"
-      ],
+      "tags": ["Synth", "Hard 808", "Street"],
       "audioUrl": "/beats/Juno 130Bpm.mp3",
       "coverUrl": "/covers/juno.jpg",
       "featured": true,
@@ -69,8 +55,7 @@
         "stems": 79,
         "exclusive": 240
       },
-      "createdAt": "2026-12-03T12:00:00.000Z",
-      "section": "urbano"
+      "createdAt": "2026-12-03T12:00:00.000Z"
     },
     {
       "id": "rhodes",
@@ -78,11 +63,7 @@
       "bpm": 95,
       "key": "A Minor",
       "genre": "R&B",
-      "tags": [
-        "Soulful Keys",
-        "Smooth",
-        "Warm"
-      ],
+      "tags": ["Soulful Keys", "Smooth", "Warm"],
       "audioUrl": "/beats/Rhodes 95.mp3",
       "coverUrl": "/covers/rhodes.jpg",
       "featured": true,
@@ -93,8 +74,7 @@
         "stems": 79,
         "exclusive": 240
       },
-      "createdAt": "2026-12-04T12:00:00.000Z",
-      "section": "urbano"
+      "createdAt": "2026-12-04T12:00:00.000Z"
     },
     {
       "id": "slatt",
@@ -102,11 +82,7 @@
       "bpm": 140,
       "key": "D Minor",
       "genre": "Trap",
-      "tags": [
-        "Aggressive",
-        "Club",
-        "Heavy Bass"
-      ],
+      "tags": ["Aggressive", "Club", "Heavy Bass"],
       "audioUrl": "/beats/Slatt 140.mp3",
       "coverUrl": "/covers/slatt.jpg",
       "featured": true,
@@ -117,8 +93,7 @@
         "stems": 79,
         "exclusive": 280
       },
-      "createdAt": "2026-12-05T12:00:00.000Z",
-      "section": "urbano"
+      "createdAt": "2026-12-05T12:00:00.000Z"
     },
     {
       "id": "london",
@@ -126,11 +101,7 @@
       "bpm": 114,
       "key": "E Minor",
       "genre": "Emotional",
-      "tags": [
-        "Melodic",
-        "Nocturnal",
-        "UK Vibe"
-      ],
+      "tags": ["Melodic", "Nocturnal", "UK Vibe"],
       "audioUrl": "/beats/london 114.mp3",
       "coverUrl": "/covers/london.jpg",
       "featured": false,
@@ -141,8 +112,7 @@
         "stems": 79,
         "exclusive": 240
       },
-      "createdAt": "2026-12-06T12:00:00.000Z",
-      "section": "urbano"
+      "createdAt": "2026-12-06T12:00:00.000Z"
     },
     {
       "id": "marte",
@@ -150,11 +120,7 @@
       "bpm": 140,
       "key": "C Minor",
       "genre": "Trap",
-      "tags": [
-        "Futuristic",
-        "Space",
-        "Bounce"
-      ],
+      "tags": ["Futuristic", "Space", "Bounce"],
       "audioUrl": "/beats/Marte 140.mp3",
       "coverUrl": "/covers/marte.jpg",
       "featured": true,
@@ -165,8 +131,7 @@
         "stems": 79,
         "exclusive": 250
       },
-      "createdAt": "2026-12-07T12:00:00.000Z",
-      "section": "urbano"
+      "createdAt": "2026-12-07T12:00:00.000Z"
     },
     {
       "id": "nico",
@@ -174,11 +139,7 @@
       "bpm": 126,
       "key": "Bb Minor",
       "genre": "R&B",
-      "tags": [
-        "Vinyl",
-        "Late Night",
-        "Groove"
-      ],
+      "tags": ["Vinyl", "Late Night", "Groove"],
       "audioUrl": "/beats/Nico 126.mp3",
       "coverUrl": "/covers/nico.jpg",
       "featured": false,
@@ -189,8 +150,7 @@
         "stems": 79,
         "exclusive": 240
       },
-      "createdAt": "2026-12-08T12:00:00.000Z",
-      "section": "urbano"
+      "createdAt": "2026-12-08T12:00:00.000Z"
     },
     {
       "id": "oscure",
@@ -198,11 +158,7 @@
       "bpm": 114,
       "key": "F Minor",
       "genre": "Drill",
-      "tags": [
-        "Dark Drill",
-        "Gritty",
-        "Sliding 808"
-      ],
+      "tags": ["Dark Drill", "Gritty", "Sliding 808"],
       "audioUrl": "/beats/oscure 114.mp3",
       "coverUrl": "/covers/oscure.jpg",
       "featured": false,
@@ -213,8 +169,7 @@
         "stems": 79,
         "exclusive": 240
       },
-      "createdAt": "2026-12-09T12:00:00.000Z",
-      "section": "urbano"
+      "createdAt": "2026-12-09T12:00:00.000Z"
     },
     {
       "id": "san-martin",
@@ -222,11 +177,7 @@
       "bpm": 206,
       "key": "Ab Minor",
       "genre": "Emotional",
-      "tags": [
-        "Cinematic",
-        "Double Time",
-        "Introspective"
-      ],
+      "tags": ["Cinematic", "Double Time", "Introspective"],
       "audioUrl": "/beats/san martin 206.mp3",
       "coverUrl": "/covers/san-martin.jpg",
       "featured": false,
@@ -237,8 +188,7 @@
         "stems": 79,
         "exclusive": 240
       },
-      "createdAt": "2026-12-10T12:00:00.000Z",
-      "section": "urbano"
+      "createdAt": "2026-12-10T12:00:00.000Z"
     }
   ],
   "licenses": [

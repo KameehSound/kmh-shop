@@ -1,15 +1,12 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useMarketplace } from "@/components/MarketplaceProvider";
-import {
-  BEAT_SECTIONS_META,
-  type Beat,
-  type BeatSection,
-  type CatalogData,
-  type LicenseTier,
-  type LicenseTierId,
-  getBeatSection,
+import type {
+  Beat,
+  CatalogData,
+  LicenseTier,
+  LicenseTierId,
 } from "@/lib/types";
 
 type AdminTab = "beats" | "licenses" | "settings";
@@ -17,7 +14,6 @@ type AdminTab = "beats" | "licenses" | "settings";
 interface BeatFormState {
   id: string;
   title: string;
-  section: BeatSection;
   bpm: number;
   key: string;
   genre: string;
@@ -30,10 +26,7 @@ interface BeatFormState {
   prices: Record<LicenseTierId, number>;
 }
 
-function emptyBeatForm(
-  licenses: LicenseTier[],
-  defaultSection: BeatSection = "urbano"
-): BeatFormState {
+function emptyBeatForm(licenses: LicenseTier[]): BeatFormState {
   const priceMap: Record<LicenseTierId, number> = {
     mp3: 24,
     wav: 39,
@@ -43,15 +36,13 @@ function emptyBeatForm(
   for (const l of licenses) {
     priceMap[l.id] = l.defaultPrice;
   }
-  const isRock = defaultSection === "rock-indie";
   return {
     id: "",
     title: "",
-    section: defaultSection,
-    bpm: isRock ? 124 : 130,
-    key: isRock ? "E Major" : "C Minor",
-    genre: isRock ? "Indie Rock" : "Trap",
-    tagsInput: isRock ? "Guitars, Indie, Live Drums" : "Dark, 808",
+    bpm: 130,
+    key: "C Minor",
+    genre: "Trap",
+    tagsInput: "Dark, 808",
     audioUrl: "",
     coverUrl: "/covers/aura.jpg",
     featured: true,
@@ -62,12 +53,10 @@ function emptyBeatForm(
 }
 
 function beatToForm(beat: Beat, licenses: LicenseTier[]): BeatFormState {
-  const sec = getBeatSection(beat);
-  const base = emptyBeatForm(licenses, sec);
+  const base = emptyBeatForm(licenses);
   return {
     id: beat.id,
     title: beat.title,
-    section: sec,
     bpm: beat.bpm,
     key: beat.key,
     genre: beat.genre,
@@ -92,14 +81,12 @@ export default function AdminPage() {
 
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
-  const [storageMode, setStorageMode] = useState<"blob" | "github" | "local">(
-    "local"
-  );
+  const [usingDefaultPassword, setUsingDefaultPassword] = useState(false);
+  const [githubSyncConfigured, setGithubSyncConfigured] = useState(false);
   const [passwordInput, setPasswordInput] = useState("");
   const [authError, setAuthError] = useState<string | null>(null);
 
   const [tab, setTab] = useState<AdminTab>("beats");
-  const [sectorFilter, setSectorFilter] = useState<"all" | BeatSection>("all");
   const [saving, setSaving] = useState(false);
   const [uploadingAudio, setUploadingAudio] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
@@ -109,7 +96,7 @@ export default function AdminPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [beatForm, setBeatForm] = useState<BeatFormState>(() =>
-    emptyBeatForm(catalog.licenses, "urbano")
+    emptyBeatForm(catalog.licenses)
   );
 
   // Editable copies for Licenses/Promo and Settings
@@ -128,26 +115,12 @@ export default function AdminPage() {
       .then((r) => r.json())
       .then((data) => {
         setAuthenticated(Boolean(data.authenticated));
-        if (data.storageMode) setStorageMode(data.storageMode);
+        setUsingDefaultPassword(Boolean(data.usingDefaultPassword));
+        setGithubSyncConfigured(Boolean(data.githubSyncConfigured));
       })
       .catch(() => {})
       .finally(() => setCheckingAuth(false));
   }, []);
-
-  const { urbanoTotal, rockIndieTotal, visibleBeats } = useMemo(() => {
-    let u = 0;
-    let r = 0;
-    const list: Beat[] = [];
-    for (const b of catalog.beats) {
-      const sec = getBeatSection(b);
-      if (sec === "rock-indie") r++;
-      else u++;
-      if (sectorFilter === "all" || sec === sectorFilter) {
-        list.push(b);
-      }
-    }
-    return { urbanoTotal: u, rockIndieTotal: r, visibleBeats: list };
-  }, [catalog.beats, sectorFilter]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -163,7 +136,8 @@ export default function AdminPage() {
       return;
     }
     setAuthenticated(true);
-    if (data.storageMode) setStorageMode(data.storageMode);
+    setUsingDefaultPassword(Boolean(data.usingDefaultPassword));
+    setGithubSyncConfigured(Boolean(data.githubSyncConfigured));
     setPasswordInput("");
   };
 
@@ -192,9 +166,7 @@ export default function AdminPage() {
         setCatalog(json.catalog as CatalogData);
       }
       const modeNote =
-        json.mode === "blob"
-          ? " (guardado al instante en la nube)"
-          : json.mode === "local+github" || json.mode === "github"
+        json.mode === "local+github" || json.mode === "github"
           ? " (sincronizado con GitHub)"
           : "";
       setStatusBanner(`${successMsg}${modeNote}`);
@@ -236,8 +208,7 @@ export default function AdminPage() {
           : "Portada subida correctamente"
       );
     } catch (err) {
-      const msg =
-        err instanceof Error ? err.message : "Error al subir archivo";
+      const msg = err instanceof Error ? err.message : "Error al subir archivo";
       setStatusBanner(`Error: ${msg}`);
     } finally {
       if (kind === "beat") setUploadingAudio(false);
@@ -248,9 +219,7 @@ export default function AdminPage() {
   const handleSaveBeat = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!beatForm.title.trim() || !beatForm.audioUrl.trim()) {
-      setStatusBanner(
-        "Completá al menos el título y el archivo/URL de audio."
-      );
+      setStatusBanner("Completá al menos el título y el archivo/URL de audio.");
       return;
     }
 
@@ -266,12 +235,9 @@ export default function AdminPage() {
     const record: Beat = {
       id: slug,
       title: beatForm.title.trim(),
-      section: beatForm.section,
       bpm: Number(beatForm.bpm) || 120,
       key: beatForm.key.trim() || "C Minor",
-      genre:
-        beatForm.genre.trim() ||
-        (beatForm.section === "rock-indie" ? "Indie Rock" : "Trap"),
+      genre: beatForm.genre.trim() || "Trap",
       tags: beatForm.tagsInput
         .split(",")
         .map((t) => t.trim())
@@ -292,18 +258,17 @@ export default function AdminPage() {
       ? catalog.beats.map((b) => (b.id === editingId ? record : b))
       : [record, ...catalog.beats];
 
-    const sectionLabel = BEAT_SECTIONS_META[record.section || "urbano"].label;
     const ok = await persistCatalog(
       { beats: nextBeats },
       editingId
-        ? `"${record.title}" actualizado (${sectionLabel})`
-        : `"${record.title}" publicado en ${sectionLabel}`
+        ? `Beat "${record.title}" actualizado`
+        : `Beat "${record.title}" publicado en el catálogo`
     );
 
     if (ok) {
       setFormOpen(false);
       setEditingId(null);
-      setBeatForm(emptyBeatForm(catalog.licenses, beatForm.section));
+      setBeatForm(emptyBeatForm(catalog.licenses));
     }
   };
 
@@ -315,19 +280,6 @@ export default function AdminPage() {
       b.id === beat.id ? { ...b, [field]: !b[field] } : b
     );
     await persistCatalog({ beats: nextBeats }, `"${beat.title}" actualizado`);
-  };
-
-  const handleSwitchBeatSection = async (beat: Beat) => {
-    const currentSec = getBeatSection(beat);
-    const nextSec: BeatSection =
-      currentSec === "urbano" ? "rock-indie" : "urbano";
-    const nextBeats = catalog.beats.map((b) =>
-      b.id === beat.id ? { ...b, section: nextSec } : b
-    );
-    await persistCatalog(
-      { beats: nextBeats },
-      `"${beat.title}" movido a ${BEAT_SECTIONS_META[nextSec].label}`
-    );
   };
 
   const handleDeleteBeat = async (beat: Beat) => {
@@ -354,9 +306,7 @@ export default function AdminPage() {
   if (checkingAuth) {
     return (
       <main className="mx-auto max-w-3xl px-6 pb-24 pt-36 text-center">
-        <p className="text-sm text-slate-400">
-          Verificando sesión de estudio...
-        </p>
+        <p className="text-sm text-[#9a9a9a]">Verificando sesión de estudio...</p>
       </main>
     );
   }
@@ -364,21 +314,21 @@ export default function AdminPage() {
   if (!authenticated) {
     return (
       <main className="mx-auto max-w-md px-6 pb-24 pt-36">
-        <div className="kmh-card p-8">
-          <span className="section-tag">ACCESO PRIVADO</span>
-          <h1 className="font-display-upper mt-2 text-3xl font-bold text-white">
+        <div className="studio-panel rounded-3xl p-8">
+          <span className="mono-label text-[#ff3b56]">ACCESO PRIVADO</span>
+          <h1 className="font-display-upper mt-2 text-3xl font-bold text-[#ffffff]">
             KAMEEH Studio Admin
           </h1>
-          <p className="mt-2 text-sm text-slate-400">
-            Ingresá tu clave de estudio para subir beats a las salas Urbano o
-            Rock &amp; Indie, editar precios y gestionar promos.
+          <p className="mt-2 text-sm text-[#9a9a9a]">
+            Ingresá tu clave de administrador para gestionar beats, portadas,
+            licencias y promociones.
           </p>
 
           <form onSubmit={handleLogin} className="mt-6 space-y-4">
             <div>
               <label
                 htmlFor="admin-password-input"
-                className="mono-label block text-slate-400 mb-2"
+                className="mono-label block text-[#9a9a9a] mb-2"
               >
                 CONTRASEÑA
               </label>
@@ -389,20 +339,32 @@ export default function AdminPage() {
                 value={passwordInput}
                 onChange={(e) => setPasswordInput(e.target.value)}
                 placeholder="••••••••••••"
-                className="w-full rounded-xl bg-[#151f32] border border-slate-700/80 px-4 py-3 text-sm text-white focus:border-[#38bdf8] focus:outline-none"
+                className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.12)] px-4 py-3 text-sm text-[#ffffff] focus:border-[#ff3b56] focus:outline-none"
               />
             </div>
 
-            {authError && <p className="text-xs text-rose-400">{authError}</p>}
+            {authError && (
+              <p className="text-xs text-red-400">{authError}</p>
+            )}
 
             <button
               type="submit"
               id="admin-login-submit-btn"
-              className="btn-cobalt w-full py-3.5 text-sm cursor-pointer"
+              className="btn-gold w-full rounded-full py-3.5 text-sm cursor-pointer"
             >
               Ingresar al Panel →
             </button>
           </form>
+
+          {usingDefaultPassword && (
+            <p className="mt-5 rounded-xl bg-[#141414] border border-[rgba(255,255,255,0.08)] p-3 text-xs text-[#9a9a9a]">
+              Clave inicial configurada:{" "}
+              <code className="text-[#ff3b56]">kameeh-admin-2026</code>. En
+              producción definí la variable de entorno{" "}
+              <code className="text-[#ffffff]">ADMIN_PASSWORD</code> para usar
+              tu propia contraseña privada.
+            </p>
+          )}
         </div>
       </main>
     );
@@ -411,18 +373,18 @@ export default function AdminPage() {
   return (
     <main className="mx-auto max-w-7xl px-6 pb-28 pt-32 md:px-8 md:pt-36">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[rgba(255,255,255,0.08)]">
         <div>
-          <span className="section-tag">PANEL DE CONTROL PRIVADO</span>
-          <h1 className="font-display-upper mt-1 text-3xl font-bold text-white">
+          <span className="mono-label text-[#ff3b56]">
+            PANEL DE CONTROL PRIVADO
+          </span>
+          <h1 className="font-display-upper mt-1 text-3xl font-bold text-[#ffffff]">
             Administración del Marketplace
           </h1>
-          <p className="mt-1 text-xs text-slate-400">
-            {storageMode === "blob"
-              ? "Almacenamiento en la nube activo (Vercel Blob · sin tokens manuales)."
-              : storageMode === "github"
+          <p className="mt-1 text-xs text-[#9a9a9a]">
+            {githubSyncConfigured
               ? "Sincronización automática con GitHub activa."
-              : "Almacenamiento local activo (en Vercel podés activar 'Vercel Blob' con 1 clic en la pestaña Storage para guardar en la nube sin tokens)."}
+              : "Modo repositorio local activo (para guardar desde Vercel en vivo, configurá GITHUB_TOKEN en variables de entorno)."}
           </p>
         </div>
 
@@ -437,7 +399,7 @@ export default function AdminPage() {
           <button
             type="button"
             onClick={handleLogout}
-            className="btn-studio rounded-full px-4 py-2 text-xs font-medium text-slate-300 cursor-pointer"
+            className="btn-studio rounded-full px-4 py-2 text-xs font-medium text-[#9a9a9a] cursor-pointer"
           >
             Cerrar sesión
           </button>
@@ -445,7 +407,7 @@ export default function AdminPage() {
       </div>
 
       {statusBanner && (
-        <div className="mt-5 rounded-xl bg-[#0d1b36] border border-[#38bdf8]/45 px-4 py-3 text-xs text-white">
+        <div className="mt-5 rounded-xl bg-[#181713] border border-[#ff3b56]/40 px-4 py-3 text-xs text-[#ffffff]">
           {statusBanner}
         </div>
       )}
@@ -466,8 +428,8 @@ export default function AdminPage() {
             onClick={() => setTab(t.id)}
             className={`rounded-full px-5 py-2.5 text-xs sm:text-sm font-semibold cursor-pointer transition ${
               tab === t.id
-                ? "bg-[#2563eb] text-white"
-                : "bg-[#0f1728] text-slate-400 border border-slate-800 hover:text-white"
+                ? "bg-[#c2021f] text-white"
+                : "bg-[#141414] text-[#9a9a9a] border border-[rgba(255,255,255,0.08)] hover:text-[#ffffff]"
             }`}
           >
             {t.label}
@@ -478,81 +440,33 @@ export default function AdminPage() {
       {/* TAB 1: BEATS MANAGEMENT */}
       {tab === "beats" && (
         <section className="mt-8 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            {/* Sector Inventory Filter */}
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setSectorFilter("all")}
-                className={`rounded-full px-4 py-2 text-xs font-semibold cursor-pointer transition ${
-                  sectorFilter === "all"
-                    ? "bg-white text-[#06090f]"
-                    : "bg-[#0f1728] text-slate-400 border border-slate-800 hover:text-white"
-                }`}
-              >
-                Todos ({catalog.beats.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setSectorFilter("urbano")}
-                className={`rounded-full px-4 py-2 text-xs font-semibold cursor-pointer transition ${
-                  sectorFilter === "urbano"
-                    ? "bg-[#2563eb] text-white"
-                    : "bg-[#0f1728] text-slate-400 border border-slate-800 hover:text-white"
-                }`}
-              >
-                Urbano &amp; Trap ({urbanoTotal})
-              </button>
-              <button
-                type="button"
-                onClick={() => setSectorFilter("rock-indie")}
-                className={`rounded-full px-4 py-2 text-xs font-semibold cursor-pointer transition ${
-                  sectorFilter === "rock-indie"
-                    ? "bg-[#0284c7] text-white"
-                    : "bg-[#0f1728] text-slate-400 border border-slate-800 hover:text-white"
-                }`}
-              >
-                Rock &amp; Indie ({rockIndieTotal})
-              </button>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                id="admin-new-urbano-btn"
-                onClick={() => {
-                  setEditingId(null);
-                  setBeatForm(emptyBeatForm(catalog.licenses, "urbano"));
-                  setFormOpen(true);
-                }}
-                className="btn-cobalt px-4 py-2.5 text-xs cursor-pointer"
-              >
-                + Subir Urbano / Trap
-              </button>
-              <button
-                type="button"
-                id="admin-new-rock-btn"
-                onClick={() => {
-                  setEditingId(null);
-                  setBeatForm(emptyBeatForm(catalog.licenses, "rock-indie"));
-                  setFormOpen(true);
-                }}
-                className="btn-outline-pill border-[#38bdf8]/50 px-4 py-2.5 text-xs text-[#7dd3fc] cursor-pointer"
-              >
-                + Subir Rock &amp; Indie
-              </button>
-            </div>
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-bold text-[#ffffff]">
+              Catálogo de Beats
+            </h2>
+            <button
+              type="button"
+              id="admin-new-beat-btn"
+              onClick={() => {
+                setEditingId(null);
+                setBeatForm(emptyBeatForm(catalog.licenses));
+                setFormOpen((v) => !v);
+              }}
+              className="btn-gold rounded-full px-5 py-2.5 text-xs sm:text-sm cursor-pointer"
+            >
+              {formOpen && !editingId ? "Cerrar formulario" : "+ Subir nuevo beat"}
+            </button>
           </div>
 
           {/* Add / Edit Beat Form */}
           {formOpen && (
             <form
               onSubmit={handleSaveBeat}
-              className="kmh-card p-6 sm:p-8 space-y-6"
+              className="studio-panel rounded-2xl p-6 sm:p-8 space-y-6"
             >
-              <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-                <h3 className="text-lg font-bold text-white">
-                  {editingId ? "Editar Instrumental" : "Publicar Instrumental"}
+              <div className="flex items-center justify-between border-b border-[rgba(255,255,255,0.08)] pb-4">
+                <h3 className="text-lg font-bold text-[#ffffff]">
+                  {editingId ? "Editar Beat" : "Publicar Nuevo Beat"}
                 </h3>
                 <button
                   type="button"
@@ -560,66 +474,16 @@ export default function AdminPage() {
                     setFormOpen(false);
                     setEditingId(null);
                   }}
-                  className="text-xs text-slate-400 hover:text-white cursor-pointer"
+                  className="text-xs text-[#9a9a9a] hover:text-[#ffffff] cursor-pointer"
                 >
                   Cancelar ✕
                 </button>
               </div>
 
-              {/* Dual-Sector Choice inside Editor */}
-              <div>
-                <label className="mono-label block text-[#7dd3fc] mb-2">
-                  SALA / SECTOR DEL MARKETPLACE (NO SE MEZCLAN AL REPRODUCIR)
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {(["urbano", "rock-indie"] as BeatSection[]).map((secId) => {
-                    const meta = BEAT_SECTIONS_META[secId];
-                    const selected = beatForm.section === secId;
-                    return (
-                      <button
-                        key={secId}
-                        type="button"
-                        onClick={() =>
-                          setBeatForm((prev) => ({
-                            ...prev,
-                            section: secId,
-                            genre:
-                              !editingId &&
-                              (prev.genre === "Trap" ||
-                                prev.genre === "Indie Rock")
-                                ? secId === "rock-indie"
-                                  ? "Indie Rock"
-                                  : "Trap"
-                                : prev.genre,
-                          }))
-                        }
-                        className={`rounded-xl border p-3.5 text-left transition cursor-pointer ${
-                          selected
-                            ? "border-[#38bdf8] bg-[#10223f] text-white"
-                            : "border-slate-800 bg-[#0b1220] text-slate-400 hover:text-white"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="font-display-upper font-bold text-base">
-                            {meta.label}
-                          </span>
-                          <span className="font-mono text-[10px] uppercase text-[#7dd3fc]">
-                            {selected ? "● Seleccionado" : meta.code}
-                          </span>
-                        </div>
-                        <p className="mt-1 text-xs text-slate-400">
-                          {meta.tagline}
-                        </p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="sm:col-span-2">
-                  <label className="mono-label block text-slate-400 mb-1.5">
-                    TÍTULO DEL INSTRUMENTAL
+                  <label className="mono-label block text-[#9a9a9a] mb-1.5">
+                    TÍTULO DEL BEAT
                   </label>
                   <input
                     type="text"
@@ -628,13 +492,13 @@ export default function AdminPage() {
                     onChange={(e) =>
                       setBeatForm({ ...beatForm, title: e.target.value })
                     }
-                    placeholder="Ej. Medianoche"
-                    className="w-full rounded-xl bg-[#151f32] border border-slate-700/80 px-3.5 py-2.5 text-sm text-white"
+                    placeholder="Ej. Nocturno"
+                    className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3.5 py-2.5 text-sm text-[#ffffff]"
                   />
                 </div>
 
                 <div>
-                  <label className="mono-label block text-slate-400 mb-1.5">
+                  <label className="mono-label block text-[#9a9a9a] mb-1.5">
                     GÉNERO
                   </label>
                   <input
@@ -643,34 +507,14 @@ export default function AdminPage() {
                     onChange={(e) =>
                       setBeatForm({ ...beatForm, genre: e.target.value })
                     }
-                    placeholder={
-                      beatForm.section === "rock-indie"
-                        ? "Indie Rock, Post-Punk..."
-                        : "Trap, Drill, R&B..."
-                    }
-                    className="w-full rounded-xl bg-[#151f32] border border-slate-700/80 px-3.5 py-2.5 text-sm text-white"
+                    placeholder="Trap, Drill, R&B..."
+                    className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3.5 py-2.5 text-sm text-[#ffffff]"
                   />
-                  <div className="mt-1.5 flex flex-wrap gap-1">
-                    {BEAT_SECTIONS_META[beatForm.section].suggestedGenres.map(
-                      (g) => (
-                        <button
-                          key={g}
-                          type="button"
-                          onClick={() =>
-                            setBeatForm({ ...beatForm, genre: g })
-                          }
-                          className="rounded-md bg-slate-900 border border-slate-800 px-2 py-0.5 text-[10px] text-slate-300 hover:border-[#38bdf8] cursor-pointer"
-                        >
-                          {g}
-                        </button>
-                      )
-                    )}
-                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="mono-label block text-slate-400 mb-1.5">
+                    <label className="mono-label block text-[#9a9a9a] mb-1.5">
                       BPM
                     </label>
                     <input
@@ -684,11 +528,11 @@ export default function AdminPage() {
                           bpm: Number(e.target.value),
                         })
                       }
-                      className="w-full rounded-xl bg-[#151f32] border border-slate-700/80 px-3 py-2.5 text-sm text-white"
+                      className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3 py-2.5 text-sm text-[#ffffff]"
                     />
                   </div>
                   <div>
-                    <label className="mono-label block text-slate-400 mb-1.5">
+                    <label className="mono-label block text-[#9a9a9a] mb-1.5">
                       KEY / ESCALA
                     </label>
                     <input
@@ -697,8 +541,8 @@ export default function AdminPage() {
                       onChange={(e) =>
                         setBeatForm({ ...beatForm, key: e.target.value })
                       }
-                      placeholder="E Major"
-                      className="w-full rounded-xl bg-[#151f32] border border-slate-700/80 px-3 py-2.5 text-sm text-white"
+                      placeholder="F# Minor"
+                      className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3 py-2.5 text-sm text-[#ffffff]"
                     />
                   </div>
                 </div>
@@ -706,8 +550,8 @@ export default function AdminPage() {
 
               {/* Audio & Cover Uploads */}
               <div className="grid gap-4 md:grid-cols-2">
-                <div className="studio-well p-4 space-y-2.5">
-                  <span className="mono-label block text-[#7dd3fc]">
+                <div className="studio-well rounded-xl p-4 space-y-2.5">
+                  <span className="mono-label block text-[#ff3b56]">
                     ARCHIVO DE AUDIO PREVIEW (MP3 / WAV)
                   </span>
                   <input
@@ -716,8 +560,8 @@ export default function AdminPage() {
                     onChange={(e) =>
                       setBeatForm({ ...beatForm, audioUrl: e.target.value })
                     }
-                    placeholder="/beats/mi-track.mp3 o URL"
-                    className="w-full rounded-lg bg-[#0f1728] border border-slate-800 px-3 py-2 text-xs text-white"
+                    placeholder="/beats/mi-beat.mp3 o URL externa"
+                    className="w-full rounded-lg bg-[#141414] border border-[rgba(255,255,255,0.1)] px-3 py-2 text-xs text-[#ffffff]"
                   />
                   <label className="btn-studio inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs cursor-pointer">
                     <span>
@@ -738,15 +582,15 @@ export default function AdminPage() {
                   </label>
                 </div>
 
-                <div className="studio-well p-4 flex items-center gap-4">
+                <div className="studio-well rounded-xl p-4 flex items-center gap-4">
                   <img
                     src={beatForm.coverUrl || "/covers/aura.jpg"}
                     alt="Preview portada"
-                    className="h-20 w-20 shrink-0 rounded-xl object-cover border border-slate-700"
+                    className="h-20 w-20 shrink-0 rounded-xl object-cover border border-[rgba(255,255,255,0.12)]"
                   />
                   <div className="flex-1 space-y-2">
-                    <span className="mono-label block text-[#7dd3fc]">
-                      PORTADA DEL INSTRUMENTAL
+                    <span className="mono-label block text-[#ff3b56]">
+                      PORTADA DEL BEAT
                     </span>
                     <input
                       type="text"
@@ -755,7 +599,7 @@ export default function AdminPage() {
                         setBeatForm({ ...beatForm, coverUrl: e.target.value })
                       }
                       placeholder="/covers/portada.jpg"
-                      className="w-full rounded-lg bg-[#0f1728] border border-slate-800 px-3 py-2 text-xs text-white"
+                      className="w-full rounded-lg bg-[#141414] border border-[rgba(255,255,255,0.1)] px-3 py-2 text-xs text-[#ffffff]"
                     />
                     <label className="btn-studio inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs cursor-pointer">
                       <span>
@@ -781,7 +625,7 @@ export default function AdminPage() {
               {/* Tags & Per-Beat License Prices */}
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
-                  <label className="mono-label block text-slate-400 mb-1.5">
+                  <label className="mono-label block text-[#9a9a9a] mb-1.5">
                     TAGS (SEPARADOS POR COMA)
                   </label>
                   <input
@@ -790,8 +634,8 @@ export default function AdminPage() {
                     onChange={(e) =>
                       setBeatForm({ ...beatForm, tagsInput: e.target.value })
                     }
-                    placeholder="Guitarras, Indie Rock, Analógico"
-                    className="w-full rounded-xl bg-[#151f32] border border-slate-700/80 px-3.5 py-2.5 text-sm text-white"
+                    placeholder="Dark Trap, Duki Type, 808"
+                    className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3.5 py-2.5 text-sm text-[#ffffff]"
                   />
                 </div>
 
@@ -799,7 +643,7 @@ export default function AdminPage() {
                   {(["mp3", "wav", "stems", "exclusive"] as LicenseTierId[]).map(
                     (tierId) => (
                       <div key={tierId}>
-                        <label className="mono-label block text-slate-400 mb-1.5">
+                        <label className="mono-label block text-[#9a9a9a] mb-1.5">
                           {tierId.toUpperCase()} ($)
                         </label>
                         <input
@@ -815,7 +659,7 @@ export default function AdminPage() {
                               },
                             })
                           }
-                          className="w-full rounded-xl bg-[#151f32] border border-slate-700/80 px-2.5 py-2.5 text-sm text-white"
+                          className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-2.5 py-2.5 text-sm text-[#ffffff]"
                         />
                       </div>
                     )
@@ -824,8 +668,8 @@ export default function AdminPage() {
               </div>
 
               {/* Flags & Save */}
-              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-800 pt-4">
-                <div className="flex flex-wrap gap-5 text-xs text-white">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[rgba(255,255,255,0.08)] pt-4">
+                <div className="flex flex-wrap gap-5 text-xs text-[#ffffff]">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
@@ -833,7 +677,7 @@ export default function AdminPage() {
                       onChange={(e) =>
                         setBeatForm({ ...beatForm, featured: e.target.checked })
                       }
-                      className="accent-[#38bdf8]"
+                      className="accent-[#ff3b56]"
                     />
                     Destacar en Home
                   </label>
@@ -848,7 +692,7 @@ export default function AdminPage() {
                           exclusiveOnly: e.target.checked,
                         })
                       }
-                      className="accent-[#38bdf8]"
+                      className="accent-[#ff3b56]"
                     />
                     Solo licencia Exclusiva
                   </label>
@@ -860,7 +704,7 @@ export default function AdminPage() {
                       onChange={(e) =>
                         setBeatForm({ ...beatForm, soldOut: e.target.checked })
                       }
-                      className="accent-[#38bdf8]"
+                      className="accent-[#ff3b56]"
                     />
                     Marcar como Vendido
                   </label>
@@ -869,13 +713,13 @@ export default function AdminPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="btn-cobalt px-7 py-3 text-sm cursor-pointer disabled:opacity-50"
+                  className="btn-gold rounded-full px-7 py-3 text-sm cursor-pointer disabled:opacity-50"
                 >
                   {saving
                     ? "Guardando..."
                     : editingId
                     ? "Guardar cambios"
-                    : `Publicar en ${BEAT_SECTIONS_META[beatForm.section].label}`}
+                    : "Publicar Beat"}
                 </button>
               </div>
             </form>
@@ -883,119 +727,90 @@ export default function AdminPage() {
 
           {/* Beats Inventory List */}
           <div className="space-y-2.5">
-            {visibleBeats.length === 0 ? (
-              <div className="kmh-card p-10 text-center text-sm text-slate-400">
-                Todavía no cargaste instrumentales en esta sala. Usá{" "}
-                <strong className="text-white">+ Subir Rock &amp; Indie</strong>{" "}
-                o <strong className="text-white">+ Subir Urbano / Trap</strong>{" "}
-                arriba para publicar el primero.
-              </div>
-            ) : (
-              visibleBeats.map((beat) => {
-                const active = currentBeat?.id === beat.id && isPlaying;
-                const sec = getBeatSection(beat);
-                const secMeta = BEAT_SECTIONS_META[sec];
-                return (
-                  <div
-                    key={beat.id}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl bg-[#0d1422] border border-slate-800 p-3.5"
-                  >
-                    <div className="flex items-center gap-3.5">
-                      <button
-                        type="button"
-                        onClick={() => playBeat(beat)}
-                        className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-slate-700 cursor-pointer"
-                      >
-                        <img
-                          src={beat.coverUrl}
-                          alt={beat.title}
-                          className="h-full w-full object-cover"
-                        />
-                        <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-xs text-white">
-                          {active ? "❚❚" : "▶"}
+            {catalog.beats.map((beat) => {
+              const active = currentBeat?.id === beat.id && isPlaying;
+              return (
+                <div
+                  key={beat.id}
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl bg-[#141414] border border-[rgba(255,255,255,0.08)] p-3.5"
+                >
+                  <div className="flex items-center gap-3.5">
+                    <button
+                      type="button"
+                      onClick={() => playBeat(beat)}
+                      className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl cursor-pointer"
+                    >
+                      <img
+                        src={beat.coverUrl}
+                        alt={beat.title}
+                        className="h-full w-full object-cover"
+                      />
+                      <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-xs text-[#ffffff]">
+                        {active ? "❚❚" : "▶"}
+                      </span>
+                    </button>
+
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-[#ffffff]">
+                          {beat.title}
                         </span>
-                      </button>
-
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-semibold text-white">
-                            {beat.title}
+                        {beat.featured && (
+                          <span className="rounded bg-[#ff3b56]/20 px-2 py-0.5 text-[10px] font-bold text-[#ff3b56]">
+                            DESTACADO
                           </span>
-                          <span
-                            className={`rounded-full px-2 py-0.5 font-mono text-[10px] uppercase ${
-                              sec === "rock-indie"
-                                ? "bg-[#0284c7]/25 text-[#7dd3fc] border border-[#38bdf8]/35"
-                                : "bg-[#2563eb]/25 text-[#93c5fd] border border-[#3b82f6]/35"
-                            }`}
-                          >
-                            {secMeta.shortLabel}
+                        )}
+                        {beat.soldOut && (
+                          <span className="rounded bg-red-950 px-2 py-0.5 text-[10px] font-bold text-red-300">
+                            VENDIDO
                           </span>
-                          {beat.featured && (
-                            <span className="rounded bg-[#2563eb]/20 px-2 py-0.5 text-[10px] font-bold text-[#7dd3fc]">
-                              DESTACADO
-                            </span>
-                          )}
-                          {beat.soldOut && (
-                            <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-300">
-                              VENDIDO
-                            </span>
-                          )}
-                        </div>
-                        <p className="mt-0.5 text-xs text-slate-400">
-                          {beat.genre} • {beat.bpm} BPM • {beat.key} • MP3 $
-                          {beat.prices?.mp3 ?? 24} / WAV $
-                          {beat.prices?.wav ?? 39}
-                        </p>
+                        )}
                       </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleSwitchBeatSection(beat)}
-                        className="btn-studio rounded-lg px-3 py-1.5 text-xs text-[#7dd3fc] cursor-pointer"
-                      >
-                        Pasar a{" "}
-                        {sec === "urbano" ? "Rock & Indie" : "Urbano"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleToggleBeatFlag(beat, "featured")}
-                        className="btn-studio rounded-lg px-3 py-1.5 text-xs cursor-pointer"
-                      >
-                        {beat.featured ? "Quitar Home" : "Destacar"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleToggleBeatFlag(beat, "soldOut")}
-                        className="btn-studio rounded-lg px-3 py-1.5 text-xs cursor-pointer"
-                      >
-                        {beat.soldOut ? "Reactivar" : "Marcar Vendido"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingId(beat.id);
-                          setBeatForm(beatToForm(beat, catalog.licenses));
-                          setFormOpen(true);
-                          window.scrollTo({ top: 0, behavior: "smooth" });
-                        }}
-                        className="btn-studio rounded-lg px-3 py-1.5 text-xs text-white cursor-pointer"
-                      >
-                        Editar
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteBeat(beat)}
-                        className="rounded-lg px-3 py-1.5 text-xs text-rose-400 hover:bg-rose-950/40 cursor-pointer"
-                      >
-                        Eliminar
-                      </button>
+                      <p className="mt-0.5 text-xs text-[#9a9a9a]">
+                        {beat.genre} • {beat.bpm} BPM • {beat.key} • MP3 $
+                        {beat.prices?.mp3 ?? 24} / WAV ${beat.prices?.wav ?? 39}
+                      </p>
                     </div>
                   </div>
-                );
-              })
-            )}
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleBeatFlag(beat, "featured")}
+                      className="btn-studio rounded-lg px-3 py-1.5 text-xs cursor-pointer"
+                    >
+                      {beat.featured ? "Quitar Home" : "Destacar"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleBeatFlag(beat, "soldOut")}
+                      className="btn-studio rounded-lg px-3 py-1.5 text-xs cursor-pointer"
+                    >
+                      {beat.soldOut ? "Reactivar" : "Marcar Vendido"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingId(beat.id);
+                        setBeatForm(beatToForm(beat, catalog.licenses));
+                        setFormOpen(true);
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                      className="btn-studio rounded-lg px-3 py-1.5 text-xs text-[#d4a853] cursor-pointer"
+                    >
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteBeat(beat)}
+                      className="rounded-lg px-3 py-1.5 text-xs text-red-400 hover:bg-red-950/40 cursor-pointer"
+                    >
+                      Eliminar
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </section>
       )}
@@ -1003,19 +818,20 @@ export default function AdminPage() {
       {/* TAB 2: LICENSES & PROMO */}
       {tab === "licenses" && (
         <section className="mt-8 space-y-6">
-          <div className="kmh-card p-6 space-y-4">
+          {/* Promo Block */}
+          <div className="studio-panel rounded-2xl p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-white">
+              <h2 className="text-lg font-bold text-[#ffffff]">
                 Promoción Automática en Carrito
               </h2>
-              <label className="flex items-center gap-2 text-xs text-white cursor-pointer">
+              <label className="flex items-center gap-2 text-xs text-[#ffffff] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={promoDraft.enabled}
                   onChange={(e) =>
                     setPromoDraft({ ...promoDraft, enabled: e.target.checked })
                   }
-                  className="accent-[#38bdf8]"
+                  className="accent-[#d4a853]"
                 />
                 Promo activa
               </label>
@@ -1023,7 +839,7 @@ export default function AdminPage() {
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div>
-                <label className="mono-label block text-slate-400 mb-1.5">
+                <label className="mono-label block text-[#9a9a9a] mb-1.5">
                   COMPRANDO (CANTIDAD)
                 </label>
                 <input
@@ -1036,11 +852,11 @@ export default function AdminPage() {
                       buyCount: Number(e.target.value),
                     })
                   }
-                  className="w-full rounded-xl bg-[#151f32] border border-slate-700/80 px-3.5 py-2.5 text-sm text-white"
+                  className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3.5 py-2.5 text-sm text-[#ffffff]"
                 />
               </div>
               <div>
-                <label className="mono-label block text-slate-400 mb-1.5">
+                <label className="mono-label block text-[#9a9a9a] mb-1.5">
                   GRATIS (CANTIDAD)
                 </label>
                 <input
@@ -1053,11 +869,11 @@ export default function AdminPage() {
                       freeCount: Number(e.target.value),
                     })
                   }
-                  className="w-full rounded-xl bg-[#151f32] border border-slate-700/80 px-3.5 py-2.5 text-sm text-white"
+                  className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3.5 py-2.5 text-sm text-[#ffffff]"
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="mono-label block text-slate-400 mb-1.5">
+                <label className="mono-label block text-[#9a9a9a] mb-1.5">
                   TÍTULO DEL BANNER
                 </label>
                 <input
@@ -1066,13 +882,13 @@ export default function AdminPage() {
                   onChange={(e) =>
                     setPromoDraft({ ...promoDraft, title: e.target.value })
                   }
-                  className="w-full rounded-xl bg-[#151f32] border border-slate-700/80 px-3.5 py-2.5 text-sm text-white"
+                  className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3.5 py-2.5 text-sm text-[#ffffff]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="mono-label block text-slate-400 mb-1.5">
+              <label className="mono-label block text-[#9a9a9a] mb-1.5">
                 DESCRIPCIÓN DE LA PROMO
               </label>
               <input
@@ -1081,22 +897,24 @@ export default function AdminPage() {
                 onChange={(e) =>
                   setPromoDraft({ ...promoDraft, subtitle: e.target.value })
                 }
-                className="w-full rounded-xl bg-[#151f32] border border-slate-700/80 px-3.5 py-2.5 text-sm text-white"
+                className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3.5 py-2.5 text-sm text-[#ffffff]"
               />
             </div>
           </div>
 
+          {/* License Tiers */}
           <div className="grid gap-4 md:grid-cols-2">
             {licensesDraft.map((tier, idx) => (
-              <div key={tier.id} className="kmh-card p-6 space-y-3.5">
+              <div
+                key={tier.id}
+                className="studio-panel rounded-2xl p-6 space-y-3.5"
+              >
                 <div className="flex items-center justify-between">
-                  <span className="mono-label text-[#7dd3fc]">
+                  <span className="mono-label text-[#d4a853]">
                     NIVEL: {tier.id.toUpperCase()}
                   </span>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-slate-400">
-                      Precio base $
-                    </span>
+                    <span className="text-xs text-[#9a9a9a]">Precio base $</span>
                     <input
                       type="number"
                       min={0}
@@ -1109,13 +927,13 @@ export default function AdminPage() {
                         };
                         setLicensesDraft(copy);
                       }}
-                      className="w-24 rounded-lg bg-[#151f32] border border-slate-700 px-2.5 py-1.5 text-sm font-bold text-[#7dd3fc]"
+                      className="w-24 rounded-lg bg-[#1e1e1e] border border-[rgba(255,255,255,0.12)] px-2.5 py-1.5 text-sm font-bold text-[#d4a853]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="mono-label block text-slate-400 mb-1">
+                  <label className="mono-label block text-[#9a9a9a] mb-1">
                     NOMBRE VISIBLE
                   </label>
                   <input
@@ -1126,12 +944,12 @@ export default function AdminPage() {
                       copy[idx] = { ...tier, name: e.target.value };
                       setLicensesDraft(copy);
                     }}
-                    className="w-full rounded-lg bg-[#151f32] border border-slate-700/80 px-3 py-2 text-sm text-white"
+                    className="w-full rounded-lg bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3 py-2 text-sm text-[#ffffff]"
                   />
                 </div>
 
                 <div>
-                  <label className="mono-label block text-slate-400 mb-1">
+                  <label className="mono-label block text-[#9a9a9a] mb-1">
                     ARCHIVOS INCLUIDOS
                   </label>
                   <input
@@ -1142,12 +960,12 @@ export default function AdminPage() {
                       copy[idx] = { ...tier, filesIncluded: e.target.value };
                       setLicensesDraft(copy);
                     }}
-                    className="w-full rounded-lg bg-[#151f32] border border-slate-700/80 px-3 py-2 text-xs text-white"
+                    className="w-full rounded-lg bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3 py-2 text-xs text-[#ffffff]"
                   />
                 </div>
 
                 <div>
-                  <label className="mono-label block text-slate-400 mb-1">
+                  <label className="mono-label block text-[#9a9a9a] mb-1">
                     LÍMITE DE STREAMS
                   </label>
                   <input
@@ -1158,7 +976,7 @@ export default function AdminPage() {
                       copy[idx] = { ...tier, streamsLimit: e.target.value };
                       setLicensesDraft(copy);
                     }}
-                    className="w-full rounded-lg bg-[#151f32] border border-slate-700/80 px-3 py-2 text-xs text-white"
+                    className="w-full rounded-lg bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3 py-2 text-xs text-[#ffffff]"
                   />
                 </div>
               </div>
@@ -1174,7 +992,7 @@ export default function AdminPage() {
                 "Licencias y promoción actualizadas"
               )
             }
-            className="btn-cobalt px-8 py-3.5 text-sm cursor-pointer"
+            className="btn-gold rounded-full px-8 py-3.5 text-sm cursor-pointer"
           >
             {saving ? "Guardando..." : "Guardar Licencias y Promo"}
           </button>
@@ -1184,13 +1002,13 @@ export default function AdminPage() {
       {/* TAB 3: PAYMENTS & CONTACT SETTINGS */}
       {tab === "settings" && (
         <section className="mt-8 max-w-3xl">
-          <div className="kmh-card p-6 sm:p-8 space-y-4">
-            <h2 className="text-lg font-bold text-white">
+          <div className="studio-panel rounded-2xl p-6 sm:p-8 space-y-4">
+            <h2 className="text-lg font-bold text-[#ffffff]">
               Links de Cobro y Canales de Entrega
             </h2>
 
             <div>
-              <label className="mono-label block text-slate-400 mb-1.5">
+              <label className="mono-label block text-[#9a9a9a] mb-1.5">
                 LINK DE MERCADO PAGO
               </label>
               <input
@@ -1202,12 +1020,12 @@ export default function AdminPage() {
                     mercadoPagoUrl: e.target.value,
                   })
                 }
-                className="w-full rounded-xl bg-[#151f32] border border-slate-700/80 px-4 py-2.5 text-sm text-white"
+                className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-4 py-2.5 text-sm text-[#ffffff]"
               />
             </div>
 
             <div>
-              <label className="mono-label block text-slate-400 mb-1.5">
+              <label className="mono-label block text-[#9a9a9a] mb-1.5">
                 LINK DE PAYPAL (PAYPAL.ME)
               </label>
               <input
@@ -1219,13 +1037,13 @@ export default function AdminPage() {
                     paypalUrl: e.target.value,
                   })
                 }
-                className="w-full rounded-xl bg-[#151f32] border border-slate-700/80 px-4 py-2.5 text-sm text-white"
+                className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-4 py-2.5 text-sm text-[#ffffff]"
               />
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mono-label block text-slate-400 mb-1.5">
+                <label className="mono-label block text-[#9a9a9a] mb-1.5">
                   NÚMERO DE WHATSAPP (CON CÓDIGO DE PAÍS)
                 </label>
                 <input
@@ -1237,12 +1055,12 @@ export default function AdminPage() {
                       whatsappNumber: e.target.value,
                     })
                   }
-                  className="w-full rounded-xl bg-[#151f32] border border-slate-700/80 px-4 py-2.5 text-sm text-white"
+                  className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-4 py-2.5 text-sm text-[#ffffff]"
                 />
               </div>
 
               <div>
-                <label className="mono-label block text-slate-400 mb-1.5">
+                <label className="mono-label block text-[#9a9a9a] mb-1.5">
                   EMAIL DE RECEPCIÓN DE PEDIDOS
                 </label>
                 <input
@@ -1254,14 +1072,14 @@ export default function AdminPage() {
                       contactEmail: e.target.value,
                     })
                   }
-                  className="w-full rounded-xl bg-[#151f32] border border-slate-700/80 px-4 py-2.5 text-sm text-white"
+                  className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-4 py-2.5 text-sm text-[#ffffff]"
                 />
               </div>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mono-label block text-slate-400 mb-1.5">
+                <label className="mono-label block text-[#9a9a9a] mb-1.5">
                   INSTAGRAM URL
                 </label>
                 <input
@@ -1273,12 +1091,12 @@ export default function AdminPage() {
                       instagramUrl: e.target.value,
                     })
                   }
-                  className="w-full rounded-xl bg-[#151f32] border border-slate-700/80 px-4 py-2.5 text-sm text-white"
+                  className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-4 py-2.5 text-sm text-[#ffffff]"
                 />
               </div>
 
               <div>
-                <label className="mono-label block text-slate-400 mb-1.5">
+                <label className="mono-label block text-[#9a9a9a] mb-1.5">
                   ETIQUETA DE MONEDA (EJ. USD)
                 </label>
                 <input
@@ -1290,7 +1108,7 @@ export default function AdminPage() {
                       currencyLabel: e.target.value,
                     })
                   }
-                  className="w-full rounded-xl bg-[#151f32] border border-slate-700/80 px-4 py-2.5 text-sm text-white"
+                  className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-4 py-2.5 text-sm text-[#ffffff]"
                 />
               </div>
             </div>
@@ -1305,7 +1123,7 @@ export default function AdminPage() {
                     "Configuración de pagos y contacto guardada"
                   )
                 }
-                className="btn-cobalt px-8 py-3.5 text-sm cursor-pointer"
+                className="btn-gold rounded-full px-8 py-3.5 text-sm cursor-pointer"
               >
                 {saving ? "Guardando..." : "Guardar Configuración"}
               </button>

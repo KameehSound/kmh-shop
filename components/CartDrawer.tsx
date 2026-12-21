@@ -124,19 +124,19 @@ export function CartDrawer() {
       role="dialog"
       aria-modal="true"
       aria-label="Carrito de compras"
-      className="fixed inset-0 z-50 flex justify-end bg-[#04070d]/80 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex justify-end bg-black/80 backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === e.currentTarget) closeCart();
       }}
     >
-      <aside className="flex h-full w-full max-w-md flex-col border-l border-slate-800 bg-[#080d18] shadow-2xl">
+      <aside className="flex h-full w-full max-w-md flex-col border-l border-white/12 bg-[#0b0b0b] shadow-2xl">
         {/* Drawer Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 px-6 py-5">
+        <div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
           <div>
             <span className="section-dash mb-2" />
-            <h2 className="font-display-upper text-xl font-bold text-white">
+            <h2 className="font-display-upper text-xl font-black text-white">
               TU CARRITO{" "}
-              <span className="text-slate-400">({resolvedCart.length})</span>
+              <span className="text-white/45">({resolvedCart.length})</span>
             </h2>
           </div>
           <button
@@ -144,7 +144,7 @@ export function CartDrawer() {
             id="close-cart-drawer-btn"
             onClick={closeCart}
             aria-label="Cerrar carrito"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-900 border border-slate-700 text-slate-400 hover:text-white cursor-pointer"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-[#1e1e1e] border border-white/15 text-white/60 hover:text-white cursor-pointer"
           >
             ✕
           </button>
@@ -152,8 +152,8 @@ export function CartDrawer() {
 
         {/* Promo Progress Banner */}
         {promoProgressText && (
-          <div className="border-b border-[#2563eb]/40 bg-[#0d1b36] px-6 py-3 text-xs text-slate-100">
-            <span className="font-bold text-[#38bdf8]">★ </span>
+          <div className="border-b border-[#c2021f]/40 bg-[#1c090c] px-6 py-3 text-xs text-white">
+            <span className="font-bold text-[#ff3b56]">★ </span>
             {promoProgressText}
           </div>
         )}
@@ -165,10 +165,9 @@ export function CartDrawer() {
               <p className="font-display-upper text-lg font-bold text-white">
                 CARRITO VACÍO
               </p>
-              <p className="mt-2 text-sm text-slate-400">
-                Escuchá los sectores Urbano o Rock &amp; Indie, elegí tu licencia
-                y aprovechá la promo {catalog.promo.buyCount}+
-                {catalog.promo.freeCount} gratis.
+              <p className="mt-2 text-sm text-white/50">
+                Dale play al catálogo, elegí tu licencia y aprovechá la promo{" "}
+                {catalog.promo.buyCount}+{catalog.promo.freeCount} gratis.
               </p>
             </div>
           ) : (
@@ -178,7 +177,7 @@ export function CartDrawer() {
                 {resolvedCart.map((line) => (
                   <div
                     key={line.beat.id}
-                    className="flex items-center gap-3.5 rounded-[12px] bg-[#0f1728] border border-slate-800 p-3"
+                    className="flex items-center gap-3.5 rounded-[12px] bg-[#141414] border border-white/10 p-3"
                   >
                     <img
                       src={line.beat.coverUrl}
@@ -189,16 +188,16 @@ export function CartDrawer() {
                       <p className="font-display-upper truncate text-sm font-bold text-white">
                         {line.beat.title}
                       </p>
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-white/50">
                         {line.license.name} · {line.beat.bpm} BPM
                       </p>
                       <div className="mt-1 flex items-center gap-2">
                         {line.isFree ? (
                           <>
-                            <span className="text-xs line-through text-slate-500">
+                            <span className="text-xs line-through text-white/35">
                               ${line.unitPrice}
                             </span>
-                            <span className="rounded bg-[#2563eb] px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
+                            <span className="rounded bg-[#c2021f] px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
                               GRATIS (PROMO)
                             </span>
                           </>
@@ -213,7 +212,7 @@ export function CartDrawer() {
                       type="button"
                       onClick={() => removeFromCart(line.beat.id)}
                       aria-label={`Quitar ${line.beat.title}`}
-                      className="rounded-[8px] p-2 text-xs text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer"
+                      className="rounded-[8px] p-2 text-xs text-white/40 hover:bg-white/10 hover:text-white cursor-pointer"
                     >
                       ✕
                     </button>
@@ -222,8 +221,8 @@ export function CartDrawer() {
               </div>
 
               {/* Buyer Delivery Info */}
-              <div className="rounded-[12px] bg-[#0f1728] border border-slate-800 p-4 space-y-3">
-                <span className="mono-label block text-slate-400">
+              <div className="rounded-[12px] bg-[#141414] border border-white/10 p-4 space-y-3">
+                <span className="mono-label block text-white/55">
                   DATOS PARA RECIBIR TUS ARCHIVOS
                 </span>
                 <input
@@ -231,8 +230,8 @@ export function CartDrawer() {
                   id="cart-buyer-name"
                   value={buyerName}
                   onChange={(e) => setBuyerName(e.target.value)}
-                  placeholder="Tu nombre o proyecto artístico"
-                  className="w-full rounded-[8px] bg-[#151f32] border border-slate-700/80 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-[#38bdf8] focus:outline-none"
+                  placeholder="Tu nombre o nombre artístico"
+                  className="w-full rounded-[8px] bg-[#1e1e1e] border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 focus:border-white/40 focus:outline-none"
                 />
                 <input
                   type="email"
@@ -240,7 +239,7 @@ export function CartDrawer() {
                   value={buyerEmail}
                   onChange={(e) => setBuyerEmail(e.target.value)}
                   placeholder="Email de entrega (WAV / MP3 / Stems)"
-                  className="w-full rounded-[8px] bg-[#151f32] border border-slate-700/80 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-[#38bdf8] focus:outline-none"
+                  className="w-full rounded-[8px] bg-[#1e1e1e] border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 focus:border-white/40 focus:outline-none"
                 />
                 <input
                   type="text"
@@ -248,20 +247,20 @@ export function CartDrawer() {
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Nota opcional"
-                  className="w-full rounded-[8px] bg-[#151f32] border border-slate-700/80 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-[#38bdf8] focus:outline-none"
+                  className="w-full rounded-[8px] bg-[#1e1e1e] border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 focus:border-white/40 focus:outline-none"
                 />
               </div>
 
               {/* Totals */}
-              <div className="rounded-[12px] bg-[#0f1728] border border-slate-800 p-4 space-y-2 text-sm">
-                <div className="flex justify-between text-slate-400">
+              <div className="rounded-[12px] bg-[#141414] border border-white/10 p-4 space-y-2 text-sm">
+                <div className="flex justify-between text-white/55">
                   <span>Subtotal</span>
                   <span>
                     ${subtotal} {catalog.settings.currencyLabel}
                   </span>
                 </div>
                 {discountAmount > 0 && (
-                  <div className="flex justify-between text-[#7dd3fc] font-medium">
+                  <div className="flex justify-between text-[#ff3b56] font-medium">
                     <span>
                       Descuento Promo ({catalog.promo.buyCount}+
                       {catalog.promo.freeCount})
@@ -271,7 +270,7 @@ export function CartDrawer() {
                     </span>
                   </div>
                 )}
-                <div className="flex justify-between border-t border-slate-800 pt-2.5 text-base font-bold text-white">
+                <div className="flex justify-between border-t border-white/10 pt-2.5 text-base font-bold text-white">
                   <span>Total a abonar</span>
                   <span>
                     ${total} {catalog.settings.currencyLabel}
@@ -281,7 +280,7 @@ export function CartDrawer() {
 
               {/* Step 1: Payment Links */}
               <div className="space-y-2.5">
-                <span className="mono-label block text-slate-400">
+                <span className="mono-label block text-white/55">
                   PASO 1 · ELEGÍ TU MÉTODO DE PAGO
                 </span>
                 <div className="grid grid-cols-2 gap-2.5">
@@ -291,8 +290,8 @@ export function CartDrawer() {
                     onClick={() => handleOpenGateway("Mercado Pago")}
                     className={`rounded-[10px] px-4 py-3 text-xs sm:text-sm font-bold transition cursor-pointer border ${
                       selectedGateway === "Mercado Pago"
-                        ? "bg-white text-[#06090f] border-white"
-                        : "bg-[#151f32] text-white border-slate-700 hover:border-[#38bdf8]"
+                        ? "bg-white text-black border-white"
+                        : "bg-[#1e1e1e] text-white border-white/15 hover:border-white/40"
                     }`}
                   >
                     Mercado Pago ↗
@@ -303,8 +302,8 @@ export function CartDrawer() {
                     onClick={() => handleOpenGateway("PayPal")}
                     className={`rounded-[10px] px-4 py-3 text-xs sm:text-sm font-bold transition cursor-pointer border ${
                       selectedGateway === "PayPal"
-                        ? "bg-white text-[#06090f] border-white"
-                        : "bg-[#151f32] text-white border-slate-700 hover:border-[#38bdf8]"
+                        ? "bg-white text-black border-white"
+                        : "bg-[#1e1e1e] text-white border-white/15 hover:border-white/40"
                     }`}
                   >
                     PayPal (${total}) ↗
@@ -314,7 +313,7 @@ export function CartDrawer() {
 
               {/* Step 2: Send Order Detail via WhatsApp or Email */}
               <div className="space-y-2.5 pt-1">
-                <span className="mono-label block text-slate-400">
+                <span className="mono-label block text-white/55">
                   PASO 2 · ENVIÁ TU ORDEN PARA RECIBIR ARCHIVOS
                 </span>
                 <a
@@ -323,7 +322,7 @@ export function CartDrawer() {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => ensureOrderCode()}
-                  className="btn-cobalt flex w-full items-center justify-center gap-2 py-3.5 text-sm"
+                  className="btn-crimson flex w-full items-center justify-center gap-2 py-3.5 text-sm"
                 >
                   <span>Confirmar pedido por WhatsApp</span>
                   <span>→</span>
@@ -359,7 +358,7 @@ export function CartDrawer() {
                 <button
                   type="button"
                   onClick={clearCart}
-                  className="text-xs text-slate-500 hover:text-slate-300 underline underline-offset-4 cursor-pointer"
+                  className="text-xs text-white/35 hover:text-white/70 underline underline-offset-4 cursor-pointer"
                 >
                   Vaciar carrito
                 </button>

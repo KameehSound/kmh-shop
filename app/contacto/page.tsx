@@ -7,8 +7,6 @@ import { FaqAccordion } from "@/components/FaqAccordion";
 
 const SERVICE_OPTIONS = [
   "Mezcla & Mastering",
-  "Beat Personalizado (Rock / Indie)",
-  "Beat Personalizado (Urbano / Trap)",
   "Beat Personalizado",
   "Producción Completa",
   "Licencia / Beat Exclusivo",
@@ -64,18 +62,18 @@ function ContactIntakeForm() {
   )}&body=${encodeURIComponent(buildInquiryText())}`;
 
   return (
-    <div className="mx-auto mt-10 max-w-[660px]">
+    <div className="mx-auto mt-10 max-w-[640px]">
       <form
         onSubmit={handleSubmitWhatsApp}
-        className="kmh-card p-6 sm:p-9 space-y-5"
+        className="crivas-card p-6 sm:p-9 space-y-5"
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label
               htmlFor="contact-name"
-              className="block text-xs font-medium text-slate-300 mb-2"
+              className="block text-xs font-medium text-white/75 mb-2"
             >
-              Nombre / Proyecto Artístico *
+              Nombre / Artista *
             </label>
             <input
               id="contact-name"
@@ -83,15 +81,15 @@ function ContactIntakeForm() {
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Tu nombre o banda"
-              className="w-full rounded-[10px] bg-[#151f32] border border-slate-700/80 px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:border-[#38bdf8] focus:outline-none"
+              placeholder="Tu nombre"
+              className="w-full rounded-[8px] bg-[#1e1e1e] border border-white/10 px-4 py-3 text-sm text-white placeholder:text-white/35 focus:border-white/40 focus:outline-none"
             />
           </div>
 
           <div>
             <label
               htmlFor="contact-email"
-              className="block text-xs font-medium text-slate-300 mb-2"
+              className="block text-xs font-medium text-white/75 mb-2"
             >
               Email *
             </label>
@@ -102,7 +100,7 @@ function ContactIntakeForm() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="tu@email.com"
-              className="w-full rounded-[10px] bg-[#151f32] border border-slate-700/80 px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:border-[#38bdf8] focus:outline-none"
+              className="w-full rounded-[8px] bg-[#1e1e1e] border border-white/10 px-4 py-3 text-sm text-white placeholder:text-white/35 focus:border-white/40 focus:outline-none"
             />
           </div>
         </div>
@@ -111,7 +109,7 @@ function ContactIntakeForm() {
           <div>
             <label
               htmlFor="contact-type"
-              className="block text-xs font-medium text-slate-300 mb-2"
+              className="block text-xs font-medium text-white/75 mb-2"
             >
               Servicio de interés *
             </label>
@@ -119,7 +117,7 @@ function ContactIntakeForm() {
               id="contact-type"
               value={service}
               onChange={(e) => setService(e.target.value)}
-              className="w-full rounded-[10px] bg-[#151f32] border border-slate-700/80 px-4 py-3 text-sm text-white focus:border-[#38bdf8] focus:outline-none"
+              className="w-full rounded-[8px] bg-[#1e1e1e] border border-white/10 px-4 py-3 text-sm text-white focus:border-white/40 focus:outline-none"
             >
               {SERVICE_OPTIONS.map((opt) => (
                 <option key={opt} value={opt}>
@@ -132,17 +130,17 @@ function ContactIntakeForm() {
           <div>
             <label
               htmlFor="contact-title"
-              className="block text-xs font-medium text-slate-300 mb-2"
+              className="block text-xs font-medium text-white/75 mb-2"
             >
-              Canción o EP
+              Título de la canción / proyecto
             </label>
             <input
               id="contact-title"
               type="text"
               value={projectTitle}
               onChange={(e) => setProjectTitle(e.target.value)}
-              placeholder="Ej. Single Rock Indie / EP 4 tracks"
-              className="w-full rounded-[10px] bg-[#151f32] border border-slate-700/80 px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:border-[#38bdf8] focus:outline-none"
+              placeholder="Ej. Single / EP 4 tracks"
+              className="w-full rounded-[8px] bg-[#1e1e1e] border border-white/10 px-4 py-3 text-sm text-white placeholder:text-white/35 focus:border-white/40 focus:outline-none"
             />
           </div>
         </div>
@@ -150,9 +148,9 @@ function ContactIntakeForm() {
         <div>
           <label
             htmlFor="contact-message"
-            className="block text-xs font-medium text-slate-300 mb-2"
+            className="block text-xs font-medium text-white/75 mb-2"
           >
-            Contame de tu proyecto *
+            Cuéntame de tu proyecto *
           </label>
           <textarea
             id="contact-message"
@@ -160,26 +158,26 @@ function ContactIntakeForm() {
             required
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            placeholder="Estilo (Rock Indie, Trap, R&B, etc.), referencias sonoras, cantidad de pistas o fecha estimada..."
-            className="w-full rounded-[10px] bg-[#151f32] border border-slate-700/80 px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:border-[#38bdf8] focus:outline-none"
+            placeholder="Referencias sonoras, cantidad de pistas o fecha objetivo de lanzamiento..."
+            className="w-full rounded-[8px] bg-[#1e1e1e] border border-white/10 px-4 py-3 text-sm text-white placeholder:text-white/35 focus:border-white/40 focus:outline-none"
           />
         </div>
 
         <button
           type="submit"
           id="contact-send-whatsapp-btn"
-          className="btn-cobalt w-full py-3.5 text-sm cursor-pointer"
+          className="btn-crimson w-full py-3.5 text-sm cursor-pointer"
         >
-          Enviar consulta por WhatsApp →
+          Enviar mensaje por WhatsApp
         </button>
 
         <div className="text-center">
           <a
             href={mailtoUrl}
             id="contact-send-email-btn"
-            className="text-xs text-slate-400 hover:text-white underline underline-offset-4"
+            className="text-xs text-white/50 hover:text-white underline underline-offset-4"
           >
-            ¿Preferís correo? Enviar por Email →
+            ¿Preferís correo? Enviar consulta por Email →
           </a>
         </div>
       </form>
@@ -192,46 +190,49 @@ export default function ContactoPage() {
   const waClean = catalog.settings.whatsappNumber.replace(/\D/g, "");
 
   return (
-    <main className="kameeh-hero-atmosphere min-h-screen bg-[#06090f] pb-24 pt-28 sm:pt-36">
-      <div className="mx-auto max-w-[1160px] px-5 md:px-8">
+    <main className="stage-spotlight-hero min-h-screen bg-black pb-24 pt-28 sm:pt-36">
+      <div className="mx-auto max-w-[1120px] px-5 md:px-8">
+        {/* Centered Header + Inline Direct Channels (exact Crivas /contact layout) */}
         <div className="text-center max-w-2xl mx-auto">
-          <span className="section-tag">CONTACTO DIRECTO</span>
-          <h1 className="font-display-upper mt-3 text-4xl font-bold sm:text-6xl">
-            <span className="text-white">TRABAJEMOS </span>
-            <span className="text-slate-400">TU PRÓXIMO TEMA.</span>
+          <span className="section-dash" />
+          <h1 className="font-display-upper mt-4 text-4xl font-black sm:text-6xl">
+            <span className="text-white">PONGÁMONOS </span>
+            <span className="text-white/48">EN CONTACTO.</span>
           </h1>
 
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs sm:text-sm text-slate-400">
+          {/* Inline Channels separated by vertical hairlines */}
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs sm:text-sm text-white/65">
             <a
               href={`mailto:${catalog.settings.contactEmail}`}
-              className="hover:text-[#7dd3fc] transition"
+              className="hover:text-white transition"
             >
               {catalog.settings.contactEmail}
             </a>
-            <span className="hidden sm:inline-block h-3.5 w-[1px] bg-slate-700" />
+            <span className="hidden sm:inline-block h-3.5 w-[1px] bg-white/20" />
             <a
               href={`https://wa.me/${waClean}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-[#7dd3fc] transition"
+              className="hover:text-white transition"
             >
-              WhatsApp Estudio
+              WhatsApp Directo
             </a>
-            <span className="hidden sm:inline-block h-3.5 w-[1px] bg-slate-700" />
+            <span className="hidden sm:inline-block h-3.5 w-[1px] bg-white/20" />
             <a
               href={catalog.settings.instagramUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-[#7dd3fc] transition"
+              className="hover:text-white transition"
             >
               Instagram: @kameeh_
             </a>
           </div>
         </div>
 
+        {/* Centered #141414 Intake Card */}
         <Suspense
           fallback={
-            <div className="mx-auto mt-10 max-w-[660px] kmh-card p-8 text-center text-sm text-slate-400">
+            <div className="mx-auto mt-10 max-w-[640px] crivas-card p-8 text-center text-sm text-white/50">
               Cargando formulario...
             </div>
           }
@@ -239,12 +240,13 @@ export default function ContactoPage() {
           <ContactIntakeForm />
         </Suspense>
 
+        {/* Reusable FAQ Accordion below intake form */}
         <section className="mt-24">
           <div className="text-center mb-12">
-            <span className="section-tag">DUDAS FRECUENTES</span>
-            <h2 className="font-display-upper mt-3 text-3xl font-bold sm:text-4xl">
-              <span className="text-white">PREGUNTAS </span>
-              <span className="text-slate-400">FRECUENTES.</span>
+            <span className="section-dash" />
+            <h2 className="font-display-upper mt-4 text-3xl font-bold sm:text-4xl">
+              <span className="text-white">¿TIENES </span>
+              <span className="text-white/48">PREGUNTAS?</span>
             </h2>
           </div>
           <FaqAccordion />

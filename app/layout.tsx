@@ -1,9 +1,5 @@
 import type { Metadata } from "next";
-import {
-  Space_Grotesk,
-  Plus_Jakarta_Sans,
-  Geist_Mono,
-} from "next/font/google";
+import { Roboto, Inter, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { MarketplaceProvider } from "@/components/MarketplaceProvider";
 import { Navbar } from "@/components/Navbar";
@@ -12,13 +8,13 @@ import { LicenseModal } from "@/components/LicenseModal";
 import { CartDrawer } from "@/components/CartDrawer";
 import { PersistentPlayer } from "@/components/PersistentPlayer";
 
-const spaceGroteskDisplay = Space_Grotesk({
+const robotoDisplay = Roboto({
   variable: "--font-display",
-  weight: ["500", "700"],
+  weight: ["700", "900"],
   subsets: ["latin"],
 });
 
-const jakartaUi = Plus_Jakarta_Sans({
+const interUi = Inter({
   variable: "--font-ui",
   subsets: ["latin"],
 });
@@ -29,9 +25,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "KAMEEH — Producción Musical, Beat Store (Urbano & Rock Indie), Mix & Master",
+  title: "KAMEEH — Productor Musical, Beat Store, Mix & Mastering",
   description:
-    "Productor musical, Beat Marketplace dividido en Urbano/Trap y Rock/Indie con licencias instantáneas (MP3, WAV, Stems, Exclusivas), Mezcla y Mastering.",
+    "Producción musical, Beat Marketplace con licencias instantáneas (MP3, WAV, Stems, Exclusivas), Mezcla y Mastering al estándar de la industria.",
 };
 
 export default function RootLayout({
@@ -43,9 +39,9 @@ export default function RootLayout({
     <html
       lang="es"
       data-scroll-behavior="smooth"
-      className={`${spaceGroteskDisplay.variable} ${jakartaUi.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${robotoDisplay.variable} ${interUi.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#06090f] text-white">
+      <body className="min-h-full flex flex-col bg-black text-white">
         <MarketplaceProvider>
           <Navbar />
           <div className="flex-1 relative z-10">{children}</div>
