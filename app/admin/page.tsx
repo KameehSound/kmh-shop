@@ -306,7 +306,7 @@ export default function AdminPage() {
   if (checkingAuth) {
     return (
       <main className="mx-auto max-w-3xl px-6 pb-24 pt-36 text-center">
-        <p className="text-sm text-[#a8a196]">Verificando sesión de estudio...</p>
+        <p className="text-sm text-[#9a9a9a]">Verificando sesión de estudio...</p>
       </main>
     );
   }
@@ -315,11 +315,11 @@ export default function AdminPage() {
     return (
       <main className="mx-auto max-w-md px-6 pb-24 pt-36">
         <div className="studio-panel rounded-3xl p-8">
-          <span className="mono-label text-[#d4a853]">ACCESO PRIVADO</span>
-          <h1 className="display-heading mt-2 text-3xl font-bold text-[#f4efe6]">
+          <span className="mono-label text-[#ff3b56]">ACCESO PRIVADO</span>
+          <h1 className="font-display-upper mt-2 text-3xl font-bold text-[#ffffff]">
             KAMEEH Studio Admin
           </h1>
-          <p className="mt-2 text-sm text-[#a8a196]">
+          <p className="mt-2 text-sm text-[#9a9a9a]">
             Ingresá tu clave de administrador para gestionar beats, portadas,
             licencias y promociones.
           </p>
@@ -328,7 +328,7 @@ export default function AdminPage() {
             <div>
               <label
                 htmlFor="admin-password-input"
-                className="mono-label block text-[#a8a196] mb-2"
+                className="mono-label block text-[#9a9a9a] mb-2"
               >
                 CONTRASEÑA
               </label>
@@ -339,7 +339,7 @@ export default function AdminPage() {
                 value={passwordInput}
                 onChange={(e) => setPasswordInput(e.target.value)}
                 placeholder="••••••••••••"
-                className="w-full rounded-xl bg-[#0c0c10] border border-[rgba(244,239,230,0.12)] px-4 py-3 text-sm text-[#f4efe6] focus:border-[#d4a853] focus:outline-none"
+                className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.12)] px-4 py-3 text-sm text-[#ffffff] focus:border-[#ff3b56] focus:outline-none"
               />
             </div>
 
@@ -357,11 +357,11 @@ export default function AdminPage() {
           </form>
 
           {usingDefaultPassword && (
-            <p className="mt-5 rounded-xl bg-[#141419] border border-[rgba(244,239,230,0.08)] p-3 text-xs text-[#a8a196]">
+            <p className="mt-5 rounded-xl bg-[#141414] border border-[rgba(255,255,255,0.08)] p-3 text-xs text-[#9a9a9a]">
               Clave inicial configurada:{" "}
-              <code className="text-[#d4a853]">kameeh-admin-2026</code>. En
+              <code className="text-[#ff3b56]">kameeh-admin-2026</code>. En
               producción definí la variable de entorno{" "}
-              <code className="text-[#f4efe6]">ADMIN_PASSWORD</code> para usar
+              <code className="text-[#ffffff]">ADMIN_PASSWORD</code> para usar
               tu propia contraseña privada.
             </p>
           )}
@@ -373,15 +373,15 @@ export default function AdminPage() {
   return (
     <main className="mx-auto max-w-7xl px-6 pb-28 pt-32 md:px-8 md:pt-36">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[rgba(244,239,230,0.08)]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[rgba(255,255,255,0.08)]">
         <div>
-          <span className="mono-label text-[#d4a853]">
+          <span className="mono-label text-[#ff3b56]">
             PANEL DE CONTROL PRIVADO
           </span>
-          <h1 className="display-heading mt-1 text-3xl font-bold text-[#f4efe6]">
+          <h1 className="font-display-upper mt-1 text-3xl font-bold text-[#ffffff]">
             Administración del Marketplace
           </h1>
-          <p className="mt-1 text-xs text-[#a8a196]">
+          <p className="mt-1 text-xs text-[#9a9a9a]">
             {githubSyncConfigured
               ? "Sincronización automática con GitHub activa."
               : "Modo repositorio local activo (para guardar desde Vercel en vivo, configurá GITHUB_TOKEN en variables de entorno)."}
@@ -399,7 +399,7 @@ export default function AdminPage() {
           <button
             type="button"
             onClick={handleLogout}
-            className="btn-studio rounded-full px-4 py-2 text-xs font-medium text-[#a8a196] cursor-pointer"
+            className="btn-studio rounded-full px-4 py-2 text-xs font-medium text-[#9a9a9a] cursor-pointer"
           >
             Cerrar sesión
           </button>
@@ -407,7 +407,7 @@ export default function AdminPage() {
       </div>
 
       {statusBanner && (
-        <div className="mt-5 rounded-xl bg-[#181713] border border-[#d4a853]/40 px-4 py-3 text-xs text-[#f4efe6]">
+        <div className="mt-5 rounded-xl bg-[#181713] border border-[#ff3b56]/40 px-4 py-3 text-xs text-[#ffffff]">
           {statusBanner}
         </div>
       )}
@@ -428,8 +428,8 @@ export default function AdminPage() {
             onClick={() => setTab(t.id)}
             className={`rounded-full px-5 py-2.5 text-xs sm:text-sm font-semibold cursor-pointer transition ${
               tab === t.id
-                ? "bg-[#d4a853] text-[#09090b]"
-                : "bg-[#141419] text-[#a8a196] border border-[rgba(244,239,230,0.08)] hover:text-[#f4efe6]"
+                ? "bg-[#c2021f] text-white"
+                : "bg-[#141414] text-[#9a9a9a] border border-[rgba(255,255,255,0.08)] hover:text-[#ffffff]"
             }`}
           >
             {t.label}
@@ -441,7 +441,7 @@ export default function AdminPage() {
       {tab === "beats" && (
         <section className="mt-8 space-y-6">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold text-[#f4efe6]">
+            <h2 className="text-xl font-bold text-[#ffffff]">
               Catálogo de Beats
             </h2>
             <button
@@ -464,8 +464,8 @@ export default function AdminPage() {
               onSubmit={handleSaveBeat}
               className="studio-panel rounded-2xl p-6 sm:p-8 space-y-6"
             >
-              <div className="flex items-center justify-between border-b border-[rgba(244,239,230,0.08)] pb-4">
-                <h3 className="text-lg font-bold text-[#f4efe6]">
+              <div className="flex items-center justify-between border-b border-[rgba(255,255,255,0.08)] pb-4">
+                <h3 className="text-lg font-bold text-[#ffffff]">
                   {editingId ? "Editar Beat" : "Publicar Nuevo Beat"}
                 </h3>
                 <button
@@ -474,7 +474,7 @@ export default function AdminPage() {
                     setFormOpen(false);
                     setEditingId(null);
                   }}
-                  className="text-xs text-[#a8a196] hover:text-[#f4efe6] cursor-pointer"
+                  className="text-xs text-[#9a9a9a] hover:text-[#ffffff] cursor-pointer"
                 >
                   Cancelar ✕
                 </button>
@@ -482,7 +482,7 @@ export default function AdminPage() {
 
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="sm:col-span-2">
-                  <label className="mono-label block text-[#a8a196] mb-1.5">
+                  <label className="mono-label block text-[#9a9a9a] mb-1.5">
                     TÍTULO DEL BEAT
                   </label>
                   <input
@@ -493,12 +493,12 @@ export default function AdminPage() {
                       setBeatForm({ ...beatForm, title: e.target.value })
                     }
                     placeholder="Ej. Nocturno"
-                    className="w-full rounded-xl bg-[#0c0c10] border border-[rgba(244,239,230,0.1)] px-3.5 py-2.5 text-sm text-[#f4efe6]"
+                    className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3.5 py-2.5 text-sm text-[#ffffff]"
                   />
                 </div>
 
                 <div>
-                  <label className="mono-label block text-[#a8a196] mb-1.5">
+                  <label className="mono-label block text-[#9a9a9a] mb-1.5">
                     GÉNERO
                   </label>
                   <input
@@ -508,13 +508,13 @@ export default function AdminPage() {
                       setBeatForm({ ...beatForm, genre: e.target.value })
                     }
                     placeholder="Trap, Drill, R&B..."
-                    className="w-full rounded-xl bg-[#0c0c10] border border-[rgba(244,239,230,0.1)] px-3.5 py-2.5 text-sm text-[#f4efe6]"
+                    className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3.5 py-2.5 text-sm text-[#ffffff]"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="mono-label block text-[#a8a196] mb-1.5">
+                    <label className="mono-label block text-[#9a9a9a] mb-1.5">
                       BPM
                     </label>
                     <input
@@ -528,11 +528,11 @@ export default function AdminPage() {
                           bpm: Number(e.target.value),
                         })
                       }
-                      className="w-full rounded-xl bg-[#0c0c10] border border-[rgba(244,239,230,0.1)] px-3 py-2.5 text-sm text-[#f4efe6]"
+                      className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3 py-2.5 text-sm text-[#ffffff]"
                     />
                   </div>
                   <div>
-                    <label className="mono-label block text-[#a8a196] mb-1.5">
+                    <label className="mono-label block text-[#9a9a9a] mb-1.5">
                       KEY / ESCALA
                     </label>
                     <input
@@ -542,7 +542,7 @@ export default function AdminPage() {
                         setBeatForm({ ...beatForm, key: e.target.value })
                       }
                       placeholder="F# Minor"
-                      className="w-full rounded-xl bg-[#0c0c10] border border-[rgba(244,239,230,0.1)] px-3 py-2.5 text-sm text-[#f4efe6]"
+                      className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3 py-2.5 text-sm text-[#ffffff]"
                     />
                   </div>
                 </div>
@@ -551,7 +551,7 @@ export default function AdminPage() {
               {/* Audio & Cover Uploads */}
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="studio-well rounded-xl p-4 space-y-2.5">
-                  <span className="mono-label block text-[#d4a853]">
+                  <span className="mono-label block text-[#ff3b56]">
                     ARCHIVO DE AUDIO PREVIEW (MP3 / WAV)
                   </span>
                   <input
@@ -561,7 +561,7 @@ export default function AdminPage() {
                       setBeatForm({ ...beatForm, audioUrl: e.target.value })
                     }
                     placeholder="/beats/mi-beat.mp3 o URL externa"
-                    className="w-full rounded-lg bg-[#141419] border border-[rgba(244,239,230,0.1)] px-3 py-2 text-xs text-[#f4efe6]"
+                    className="w-full rounded-lg bg-[#141414] border border-[rgba(255,255,255,0.1)] px-3 py-2 text-xs text-[#ffffff]"
                   />
                   <label className="btn-studio inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs cursor-pointer">
                     <span>
@@ -586,10 +586,10 @@ export default function AdminPage() {
                   <img
                     src={beatForm.coverUrl || "/covers/aura.jpg"}
                     alt="Preview portada"
-                    className="h-20 w-20 shrink-0 rounded-xl object-cover border border-[rgba(244,239,230,0.12)]"
+                    className="h-20 w-20 shrink-0 rounded-xl object-cover border border-[rgba(255,255,255,0.12)]"
                   />
                   <div className="flex-1 space-y-2">
-                    <span className="mono-label block text-[#d4a853]">
+                    <span className="mono-label block text-[#ff3b56]">
                       PORTADA DEL BEAT
                     </span>
                     <input
@@ -599,7 +599,7 @@ export default function AdminPage() {
                         setBeatForm({ ...beatForm, coverUrl: e.target.value })
                       }
                       placeholder="/covers/portada.jpg"
-                      className="w-full rounded-lg bg-[#141419] border border-[rgba(244,239,230,0.1)] px-3 py-2 text-xs text-[#f4efe6]"
+                      className="w-full rounded-lg bg-[#141414] border border-[rgba(255,255,255,0.1)] px-3 py-2 text-xs text-[#ffffff]"
                     />
                     <label className="btn-studio inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs cursor-pointer">
                       <span>
@@ -625,7 +625,7 @@ export default function AdminPage() {
               {/* Tags & Per-Beat License Prices */}
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
-                  <label className="mono-label block text-[#a8a196] mb-1.5">
+                  <label className="mono-label block text-[#9a9a9a] mb-1.5">
                     TAGS (SEPARADOS POR COMA)
                   </label>
                   <input
@@ -635,7 +635,7 @@ export default function AdminPage() {
                       setBeatForm({ ...beatForm, tagsInput: e.target.value })
                     }
                     placeholder="Dark Trap, Duki Type, 808"
-                    className="w-full rounded-xl bg-[#0c0c10] border border-[rgba(244,239,230,0.1)] px-3.5 py-2.5 text-sm text-[#f4efe6]"
+                    className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3.5 py-2.5 text-sm text-[#ffffff]"
                   />
                 </div>
 
@@ -643,7 +643,7 @@ export default function AdminPage() {
                   {(["mp3", "wav", "stems", "exclusive"] as LicenseTierId[]).map(
                     (tierId) => (
                       <div key={tierId}>
-                        <label className="mono-label block text-[#a8a196] mb-1.5">
+                        <label className="mono-label block text-[#9a9a9a] mb-1.5">
                           {tierId.toUpperCase()} ($)
                         </label>
                         <input
@@ -659,7 +659,7 @@ export default function AdminPage() {
                               },
                             })
                           }
-                          className="w-full rounded-xl bg-[#0c0c10] border border-[rgba(244,239,230,0.1)] px-2.5 py-2.5 text-sm text-[#f4efe6]"
+                          className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-2.5 py-2.5 text-sm text-[#ffffff]"
                         />
                       </div>
                     )
@@ -668,8 +668,8 @@ export default function AdminPage() {
               </div>
 
               {/* Flags & Save */}
-              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[rgba(244,239,230,0.08)] pt-4">
-                <div className="flex flex-wrap gap-5 text-xs text-[#f4efe6]">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[rgba(255,255,255,0.08)] pt-4">
+                <div className="flex flex-wrap gap-5 text-xs text-[#ffffff]">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
@@ -677,7 +677,7 @@ export default function AdminPage() {
                       onChange={(e) =>
                         setBeatForm({ ...beatForm, featured: e.target.checked })
                       }
-                      className="accent-[#d4a853]"
+                      className="accent-[#ff3b56]"
                     />
                     Destacar en Home
                   </label>
@@ -692,7 +692,7 @@ export default function AdminPage() {
                           exclusiveOnly: e.target.checked,
                         })
                       }
-                      className="accent-[#d4a853]"
+                      className="accent-[#ff3b56]"
                     />
                     Solo licencia Exclusiva
                   </label>
@@ -704,7 +704,7 @@ export default function AdminPage() {
                       onChange={(e) =>
                         setBeatForm({ ...beatForm, soldOut: e.target.checked })
                       }
-                      className="accent-[#d4a853]"
+                      className="accent-[#ff3b56]"
                     />
                     Marcar como Vendido
                   </label>
@@ -732,7 +732,7 @@ export default function AdminPage() {
               return (
                 <div
                   key={beat.id}
-                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl bg-[#121216] border border-[rgba(244,239,230,0.08)] p-3.5"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl bg-[#141414] border border-[rgba(255,255,255,0.08)] p-3.5"
                 >
                   <div className="flex items-center gap-3.5">
                     <button
@@ -745,18 +745,18 @@ export default function AdminPage() {
                         alt={beat.title}
                         className="h-full w-full object-cover"
                       />
-                      <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-xs text-[#f4efe6]">
+                      <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-xs text-[#ffffff]">
                         {active ? "❚❚" : "▶"}
                       </span>
                     </button>
 
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-semibold text-[#f4efe6]">
+                        <span className="font-semibold text-[#ffffff]">
                           {beat.title}
                         </span>
                         {beat.featured && (
-                          <span className="rounded bg-[#d4a853]/20 px-2 py-0.5 text-[10px] font-bold text-[#d4a853]">
+                          <span className="rounded bg-[#ff3b56]/20 px-2 py-0.5 text-[10px] font-bold text-[#ff3b56]">
                             DESTACADO
                           </span>
                         )}
@@ -766,7 +766,7 @@ export default function AdminPage() {
                           </span>
                         )}
                       </div>
-                      <p className="mt-0.5 text-xs text-[#a8a196]">
+                      <p className="mt-0.5 text-xs text-[#9a9a9a]">
                         {beat.genre} • {beat.bpm} BPM • {beat.key} • MP3 $
                         {beat.prices?.mp3 ?? 24} / WAV ${beat.prices?.wav ?? 39}
                       </p>
@@ -821,10 +821,10 @@ export default function AdminPage() {
           {/* Promo Block */}
           <div className="studio-panel rounded-2xl p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-[#f4efe6]">
+              <h2 className="text-lg font-bold text-[#ffffff]">
                 Promoción Automática en Carrito
               </h2>
-              <label className="flex items-center gap-2 text-xs text-[#f4efe6] cursor-pointer">
+              <label className="flex items-center gap-2 text-xs text-[#ffffff] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={promoDraft.enabled}
@@ -839,7 +839,7 @@ export default function AdminPage() {
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div>
-                <label className="mono-label block text-[#a8a196] mb-1.5">
+                <label className="mono-label block text-[#9a9a9a] mb-1.5">
                   COMPRANDO (CANTIDAD)
                 </label>
                 <input
@@ -852,11 +852,11 @@ export default function AdminPage() {
                       buyCount: Number(e.target.value),
                     })
                   }
-                  className="w-full rounded-xl bg-[#0c0c10] border border-[rgba(244,239,230,0.1)] px-3.5 py-2.5 text-sm text-[#f4efe6]"
+                  className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3.5 py-2.5 text-sm text-[#ffffff]"
                 />
               </div>
               <div>
-                <label className="mono-label block text-[#a8a196] mb-1.5">
+                <label className="mono-label block text-[#9a9a9a] mb-1.5">
                   GRATIS (CANTIDAD)
                 </label>
                 <input
@@ -869,11 +869,11 @@ export default function AdminPage() {
                       freeCount: Number(e.target.value),
                     })
                   }
-                  className="w-full rounded-xl bg-[#0c0c10] border border-[rgba(244,239,230,0.1)] px-3.5 py-2.5 text-sm text-[#f4efe6]"
+                  className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3.5 py-2.5 text-sm text-[#ffffff]"
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="mono-label block text-[#a8a196] mb-1.5">
+                <label className="mono-label block text-[#9a9a9a] mb-1.5">
                   TÍTULO DEL BANNER
                 </label>
                 <input
@@ -882,13 +882,13 @@ export default function AdminPage() {
                   onChange={(e) =>
                     setPromoDraft({ ...promoDraft, title: e.target.value })
                   }
-                  className="w-full rounded-xl bg-[#0c0c10] border border-[rgba(244,239,230,0.1)] px-3.5 py-2.5 text-sm text-[#f4efe6]"
+                  className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3.5 py-2.5 text-sm text-[#ffffff]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="mono-label block text-[#a8a196] mb-1.5">
+              <label className="mono-label block text-[#9a9a9a] mb-1.5">
                 DESCRIPCIÓN DE LA PROMO
               </label>
               <input
@@ -897,7 +897,7 @@ export default function AdminPage() {
                 onChange={(e) =>
                   setPromoDraft({ ...promoDraft, subtitle: e.target.value })
                 }
-                className="w-full rounded-xl bg-[#0c0c10] border border-[rgba(244,239,230,0.1)] px-3.5 py-2.5 text-sm text-[#f4efe6]"
+                className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3.5 py-2.5 text-sm text-[#ffffff]"
               />
             </div>
           </div>
@@ -914,7 +914,7 @@ export default function AdminPage() {
                     NIVEL: {tier.id.toUpperCase()}
                   </span>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs text-[#a8a196]">Precio base $</span>
+                    <span className="text-xs text-[#9a9a9a]">Precio base $</span>
                     <input
                       type="number"
                       min={0}
@@ -927,13 +927,13 @@ export default function AdminPage() {
                         };
                         setLicensesDraft(copy);
                       }}
-                      className="w-24 rounded-lg bg-[#0c0c10] border border-[rgba(244,239,230,0.12)] px-2.5 py-1.5 text-sm font-bold text-[#d4a853]"
+                      className="w-24 rounded-lg bg-[#1e1e1e] border border-[rgba(255,255,255,0.12)] px-2.5 py-1.5 text-sm font-bold text-[#d4a853]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="mono-label block text-[#a8a196] mb-1">
+                  <label className="mono-label block text-[#9a9a9a] mb-1">
                     NOMBRE VISIBLE
                   </label>
                   <input
@@ -944,12 +944,12 @@ export default function AdminPage() {
                       copy[idx] = { ...tier, name: e.target.value };
                       setLicensesDraft(copy);
                     }}
-                    className="w-full rounded-lg bg-[#0c0c10] border border-[rgba(244,239,230,0.1)] px-3 py-2 text-sm text-[#f4efe6]"
+                    className="w-full rounded-lg bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3 py-2 text-sm text-[#ffffff]"
                   />
                 </div>
 
                 <div>
-                  <label className="mono-label block text-[#a8a196] mb-1">
+                  <label className="mono-label block text-[#9a9a9a] mb-1">
                     ARCHIVOS INCLUIDOS
                   </label>
                   <input
@@ -960,12 +960,12 @@ export default function AdminPage() {
                       copy[idx] = { ...tier, filesIncluded: e.target.value };
                       setLicensesDraft(copy);
                     }}
-                    className="w-full rounded-lg bg-[#0c0c10] border border-[rgba(244,239,230,0.1)] px-3 py-2 text-xs text-[#f4efe6]"
+                    className="w-full rounded-lg bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3 py-2 text-xs text-[#ffffff]"
                   />
                 </div>
 
                 <div>
-                  <label className="mono-label block text-[#a8a196] mb-1">
+                  <label className="mono-label block text-[#9a9a9a] mb-1">
                     LÍMITE DE STREAMS
                   </label>
                   <input
@@ -976,7 +976,7 @@ export default function AdminPage() {
                       copy[idx] = { ...tier, streamsLimit: e.target.value };
                       setLicensesDraft(copy);
                     }}
-                    className="w-full rounded-lg bg-[#0c0c10] border border-[rgba(244,239,230,0.1)] px-3 py-2 text-xs text-[#f4efe6]"
+                    className="w-full rounded-lg bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-3 py-2 text-xs text-[#ffffff]"
                   />
                 </div>
               </div>
@@ -1003,12 +1003,12 @@ export default function AdminPage() {
       {tab === "settings" && (
         <section className="mt-8 max-w-3xl">
           <div className="studio-panel rounded-2xl p-6 sm:p-8 space-y-4">
-            <h2 className="text-lg font-bold text-[#f4efe6]">
+            <h2 className="text-lg font-bold text-[#ffffff]">
               Links de Cobro y Canales de Entrega
             </h2>
 
             <div>
-              <label className="mono-label block text-[#a8a196] mb-1.5">
+              <label className="mono-label block text-[#9a9a9a] mb-1.5">
                 LINK DE MERCADO PAGO
               </label>
               <input
@@ -1020,12 +1020,12 @@ export default function AdminPage() {
                     mercadoPagoUrl: e.target.value,
                   })
                 }
-                className="w-full rounded-xl bg-[#0c0c10] border border-[rgba(244,239,230,0.1)] px-4 py-2.5 text-sm text-[#f4efe6]"
+                className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-4 py-2.5 text-sm text-[#ffffff]"
               />
             </div>
 
             <div>
-              <label className="mono-label block text-[#a8a196] mb-1.5">
+              <label className="mono-label block text-[#9a9a9a] mb-1.5">
                 LINK DE PAYPAL (PAYPAL.ME)
               </label>
               <input
@@ -1037,13 +1037,13 @@ export default function AdminPage() {
                     paypalUrl: e.target.value,
                   })
                 }
-                className="w-full rounded-xl bg-[#0c0c10] border border-[rgba(244,239,230,0.1)] px-4 py-2.5 text-sm text-[#f4efe6]"
+                className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-4 py-2.5 text-sm text-[#ffffff]"
               />
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mono-label block text-[#a8a196] mb-1.5">
+                <label className="mono-label block text-[#9a9a9a] mb-1.5">
                   NÚMERO DE WHATSAPP (CON CÓDIGO DE PAÍS)
                 </label>
                 <input
@@ -1055,12 +1055,12 @@ export default function AdminPage() {
                       whatsappNumber: e.target.value,
                     })
                   }
-                  className="w-full rounded-xl bg-[#0c0c10] border border-[rgba(244,239,230,0.1)] px-4 py-2.5 text-sm text-[#f4efe6]"
+                  className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-4 py-2.5 text-sm text-[#ffffff]"
                 />
               </div>
 
               <div>
-                <label className="mono-label block text-[#a8a196] mb-1.5">
+                <label className="mono-label block text-[#9a9a9a] mb-1.5">
                   EMAIL DE RECEPCIÓN DE PEDIDOS
                 </label>
                 <input
@@ -1072,14 +1072,14 @@ export default function AdminPage() {
                       contactEmail: e.target.value,
                     })
                   }
-                  className="w-full rounded-xl bg-[#0c0c10] border border-[rgba(244,239,230,0.1)] px-4 py-2.5 text-sm text-[#f4efe6]"
+                  className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-4 py-2.5 text-sm text-[#ffffff]"
                 />
               </div>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mono-label block text-[#a8a196] mb-1.5">
+                <label className="mono-label block text-[#9a9a9a] mb-1.5">
                   INSTAGRAM URL
                 </label>
                 <input
@@ -1091,12 +1091,12 @@ export default function AdminPage() {
                       instagramUrl: e.target.value,
                     })
                   }
-                  className="w-full rounded-xl bg-[#0c0c10] border border-[rgba(244,239,230,0.1)] px-4 py-2.5 text-sm text-[#f4efe6]"
+                  className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-4 py-2.5 text-sm text-[#ffffff]"
                 />
               </div>
 
               <div>
-                <label className="mono-label block text-[#a8a196] mb-1.5">
+                <label className="mono-label block text-[#9a9a9a] mb-1.5">
                   ETIQUETA DE MONEDA (EJ. USD)
                 </label>
                 <input
@@ -1108,7 +1108,7 @@ export default function AdminPage() {
                       currencyLabel: e.target.value,
                     })
                   }
-                  className="w-full rounded-xl bg-[#0c0c10] border border-[rgba(244,239,230,0.1)] px-4 py-2.5 text-sm text-[#f4efe6]"
+                  className="w-full rounded-xl bg-[#1e1e1e] border border-[rgba(255,255,255,0.1)] px-4 py-2.5 text-sm text-[#ffffff]"
                 />
               </div>
             </div>
