@@ -1,14 +1,17 @@
 import { NextResponse } from "next/server";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
+import { resolveBlobToken } from "@/lib/server-catalog";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   const body = (await request.json()) as HandleUploadBody;
+  const token = resolveBlobToken();
 
   try {
     const jsonResponse = await handleUpload({
+      token,
       body,
       request,
       onBeforeGenerateToken: async () => {
@@ -31,12 +34,10 @@ export async function POST(request: Request) {
             "image/webp",
           ],
           addRandomSuffix: true,
-          maximumSizeInBytes: 150 * 1024 * 1024, // up to 150 MB WAV/MP3
+          maximumSizeInBytes: 150 * 1024 * 1024,
         };
       },
-      onUploadCompleted: async () => {
-        // URL is returned directly to client upload() call
-      },
+      onUploadCompleted: async () => {},
     });
 
     return NextResponse.json(jsonResponse);

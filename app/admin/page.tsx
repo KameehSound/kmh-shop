@@ -220,6 +220,7 @@ export default function AdminPage() {
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Error al guardar.";
       setStatusBanner(`Error: ${msg}`);
+      showToast(`Error: ${msg}`);
       return false;
     } finally {
       setSaving(false);
@@ -260,17 +261,34 @@ export default function AdminPage() {
       if (blobConfigured) {
         const folder = kind === "cover" ? "covers" : "beats";
         const pathname = `${folder}/${cleanFileSlug(file.name)}`;
-        const blob = await blobClientUpload(pathname, file, {
-          access: "public",
-          handleUploadUrl: "/api/admin/blob-upload",
-          multipart: file.size > 4 * 1024 * 1024,
-          onUploadProgress: (evt) => {
-            if (kind === "beat") {
-              setAudioProgress(Math.round(evt.percentage));
-            }
-          },
-        });
-        uploadedUrl = blob.url;
+        try {
+          const blob = await blobClientUpload(pathname, file, {
+            access: "public",
+            handleUploadUrl: "/api/admin/blob-upload",
+            multipart: file.size > 4 * 1024 * 1024,
+            onUploadProgress: (evt) => {
+              if (kind === "beat") {
+                setAudioProgress(Math.round(evt.percentage));
+              }
+            },
+          });
+          uploadedUrl = blob.url;
+        } catch {
+          // Automatic fallback if user created a Private Vercel Blob store
+          const privBlob = await blobClientUpload(pathname, file, {
+            access: "private",
+            handleUploadUrl: "/api/admin/blob-upload",
+            multipart: file.size > 4 * 1024 * 1024,
+            onUploadProgress: (evt) => {
+              if (kind === "beat") {
+                setAudioProgress(Math.round(evt.percentage));
+              }
+            },
+          });
+          uploadedUrl = `/api/media?path=${encodeURIComponent(
+            privBlob.pathname
+          )}`;
+        }
       } else {
         const fd = new FormData();
         fd.append("file", file);
@@ -297,6 +315,7 @@ export default function AdminPage() {
       const msg =
         err instanceof Error ? err.message : "Error al subir archivo.";
       setStatusBanner(`Error: ${msg}`);
+      showToast(`Error: ${msg}`);
     } finally {
       if (kind === "beat") {
         setUploadingAudio(false);
@@ -472,7 +491,14 @@ export default function AdminPage() {
       {/* Clean Owner Top Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-white/10">
         <div>
-          <span className="mono-label text-[#ff3b56]">MODO DUEÑO · KAMEEH</span>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="mono-label text-[#ff3b56]">MODO DUEÑO · KAMEEH</span>
+            {storageMode === "blob" && (
+              <span className="rounded-full bg-emerald-500/15 border border-emerald-500/40 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-400">
+                ● Nube Blob conectada
+              </span>
+            )}
+          </div>
           <h1 className="font-display-upper mt-1 text-3xl font-black text-white">
             GESTIÓN SIMPLE DE TU TIENDA
           </h1>
@@ -966,21 +992,31 @@ export default function AdminPage() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                      {/* 1-Click Room Selector */}
-                      <select
+                      {/* Direct 1-Click Room Switcher Pills */}
+                      <div
+                        role="group"
                         aria-label={`Sala de ${beat.title}`}
-                        value={bRoom}
-                        onChange={(e) =>
-                          handleChangeBeatRoom(beat, e.target.value as BeatRoom)
-                        }
-                        className="rounded-lg bg-[#1e1e1e] border border-white/12 px-2.5 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                        className="inline-flex rounded-lg bg-[#0d0d0d] border border-white/12 p-0.5"
                       >
-                        {BEAT_ROOMS_ORDER.map((rId) => (
-                          <option key={rId} value={rId}>
-                            Sala: {BEAT_ROOMS_META[rId].label}
-                          </option>
-                        ))}
-                      </select>
+                        {BEAT_ROOMS_ORDER.map((rId) => {
+                          const isCurrentRoom = bRoom === rId;
+                          return (
+                            <button
+                              key={rId}
+                              type="button"
+                              disabled={saving || isCurrentRoom}
+                              onClick={() => handleChangeBeatRoom(beat, rId)}
+                              className={`rounded-[6px] px-2.5 py-1 text-[11px] font-bold transition ${
+                                isCurrentRoom
+                                  ? "bg-[#c2021f] text-white cursor-default"
+                                  : "text-white/50 hover:text-white hover:bg-white/[0.06] cursor-pointer"
+                              }`}
+                            >
+                              {BEAT_ROOMS_META[rId].label}
+                            </button>
+                          );
+                        })}
+                      </div>
 
                       <button
                         type="button"

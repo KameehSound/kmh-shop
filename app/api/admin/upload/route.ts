@@ -7,6 +7,7 @@ import {
   commitFileToGitHub,
   isBlobStorageConfigured,
   isGitHubSyncConfigured,
+  resolveBlobToken,
 } from "@/lib/server-catalog";
 
 export const dynamic = "force-dynamic";
@@ -46,17 +47,34 @@ export async function POST(request: Request) {
     const safeName = sanitizeFilename(file.name);
 
     if (isBlobStorageConfigured()) {
-      const blob = await put(`${folder}/${safeName}`, file, {
-        access: "public",
-        addRandomSuffix: true,
-        contentType: file.type || undefined,
-      });
-      return NextResponse.json({
-        ok: true,
-        url: blob.url,
-        filename: safeName,
-        mode: "blob",
-      });
+      const token = resolveBlobToken();
+      try {
+        const blob = await put(`${folder}/${safeName}`, file, {
+          access: "public",
+          addRandomSuffix: true,
+          contentType: file.type || undefined,
+          token,
+        });
+        return NextResponse.json({
+          ok: true,
+          url: blob.url,
+          filename: safeName,
+          mode: "blob",
+        });
+      } catch {
+        const privBlob = await put(`${folder}/${safeName}`, file, {
+          access: "private",
+          addRandomSuffix: true,
+          contentType: file.type || undefined,
+          token,
+        });
+        return NextResponse.json({
+          ok: true,
+          url: `/api/media?path=${encodeURIComponent(privBlob.pathname)}`,
+          filename: safeName,
+          mode: "blob-private",
+        });
+      }
     }
 
     const relPublicPath = `public/${folder}/${safeName}`;
@@ -89,7 +107,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "Activá 'Vercel Blob' con 1 clic en la pestaña Storage de tu proyecto en Vercel para subir audios y portadas directo desde acá.",
+            "Falta vincular tu Blob al proyecto kmh-shop en Vercel (Storage → tu Blob → Connect Project → kmh-shop).",
         },
         { status: 500 }
       );

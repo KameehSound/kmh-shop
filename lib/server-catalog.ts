@@ -1,15 +1,31 @@
 import fs from "fs/promises";
 import path from "path";
-import { list, put } from "@vercel/blob";
+import { get, list, put } from "@vercel/blob";
 import type { CatalogData } from "./types";
 
 const CATALOG_REL_PATH = "data/catalog.json";
 const CATALOG_ABS_PATH = path.join(process.cwd(), CATALOG_REL_PATH);
 const BLOB_CATALOG_PATHNAME = "catalog/catalog.json";
 
+export function resolveBlobToken(): string | undefined {
+  const direct = process.env.BLOB_READ_WRITE_TOKEN?.trim();
+  if (direct) return direct;
+
+  for (const [key, val] of Object.entries(process.env)) {
+    if (
+      typeof val === "string" &&
+      (val.trim().startsWith("vercel_blob_rw_") ||
+        (key.endsWith("_READ_WRITE_TOKEN") && val.trim().length > 12))
+    ) {
+      return val.trim();
+    }
+  }
+  return undefined;
+}
+
 export function isBlobStorageConfigured(): boolean {
   return Boolean(
-    process.env.BLOB_READ_WRITE_TOKEN?.trim() ||
+    resolveBlobToken() ||
       (process.env.VERCEL_OIDC_TOKEN && process.env.BLOB_STORE_ID)
   );
 }
@@ -34,16 +50,39 @@ function getGitHubBranch(): string {
 
 async function fetchBlobCatalog(): Promise<CatalogData | null> {
   if (!isBlobStorageConfigured()) return null;
+  const token = resolveBlobToken();
   try {
-    const { blobs } = await list({ prefix: BLOB_CATALOG_PATHNAME, limit: 5 });
+    const { blobs } = await list({
+      prefix: BLOB_CATALOG_PATHNAME,
+      limit: 5,
+      token,
+    });
     const match =
       blobs.find((b) => b.pathname === BLOB_CATALOG_PATHNAME) || blobs[0];
     if (!match?.url) return null;
-    const res = await fetch(`${match.url}?t=${Date.now()}`, {
-      cache: "no-store",
+
+    const isPrivateUrl = match.url.includes(".private.blob.vercel-storage.com");
+
+    if (!isPrivateUrl) {
+      const pubRes = await fetch(`${match.url}?t=${Date.now()}`, {
+        cache: "no-store",
+      });
+      if (pubRes.ok) {
+        return (await pubRes.json()) as CatalogData;
+      }
+    }
+
+    // Private store fallback via @vercel/blob get()
+    const priv = await get(match.pathname, {
+      access: "private",
+      useCache: false,
+      token,
     });
-    if (!res.ok) return null;
-    return (await res.json()) as CatalogData;
+    if (priv && priv.statusCode === 200 && priv.stream) {
+      const text = await new Response(priv.stream).text();
+      return JSON.parse(text) as CatalogData;
+    }
+    return null;
   } catch {
     return null;
   }
@@ -51,6 +90,9 @@ async function fetchBlobCatalog(): Promise<CatalogData | null> {
 
 async function writeBlobCatalog(formattedJson: string): Promise<boolean> {
   if (!isBlobStorageConfigured()) return false;
+  const token = resolveBlobToken();
+
+  // Try public access first; if store was created as Private, fall back to private access
   try {
     await put(BLOB_CATALOG_PATHNAME, formattedJson, {
       access: "public",
@@ -58,10 +100,23 @@ async function writeBlobCatalog(formattedJson: string): Promise<boolean> {
       allowOverwrite: true,
       contentType: "application/json",
       cacheControlMaxAge: 0,
+      token,
     });
     return true;
   } catch {
-    return false;
+    try {
+      await put(BLOB_CATALOG_PATHNAME, formattedJson, {
+        access: "private",
+        addRandomSuffix: false,
+        allowOverwrite: true,
+        contentType: "application/json",
+        cacheControlMaxAge: 0,
+        token,
+      });
+      return true;
+    } catch {
+      return false;
+    }
   }
 }
 
@@ -189,6 +244,6 @@ export async function writeCatalog(
   if (wroteLocal) return { mode: "local" };
 
   throw new Error(
-    "Activá 'Vercel Blob' con 1 clic en la pestaña Storage de tu proyecto en Vercel para guardar beats y cambios directo desde este panel."
+    "Falta vincular el Blob al proyecto kmh-shop en Vercel (Storage → seleccioná tu Blob → Connect Project → kmh-shop)."
   );
 }
