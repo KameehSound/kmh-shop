@@ -230,7 +230,7 @@ export default function AdminPage() {
   const handleFileUpload = async (file: File, kind: "beat" | "cover") => {
     if (kind === "beat") {
       setUploadingAudio(true);
-      setAudioProgress(0);
+      setAudioProgress(Math.max(0.1, Math.round((file.size / (1024 * 1024)) * 10) / 10));
     } else {
       setUploadingCover(true);
     }
@@ -261,33 +261,27 @@ export default function AdminPage() {
       if (blobConfigured) {
         const folder = kind === "cover" ? "covers" : "beats";
         const pathname = `${folder}/${cleanFileSlug(file.name)}`;
+        const useMultipart = file.size > 40 * 1024 * 1024;
         try {
-          const blob = await blobClientUpload(pathname, file, {
-            access: "public",
-            handleUploadUrl: "/api/admin/blob-upload",
-            multipart: file.size > 4 * 1024 * 1024,
-            onUploadProgress: (evt) => {
-              if (kind === "beat") {
-                setAudioProgress(Math.round(evt.percentage));
-              }
-            },
-          });
-          uploadedUrl = blob.url;
-        } catch {
-          // Automatic fallback if user created a Private Vercel Blob store
+          // Private store first (matches kmh-shop-blob Private store without wasted retries)
           const privBlob = await blobClientUpload(pathname, file, {
             access: "private",
             handleUploadUrl: "/api/admin/blob-upload",
-            multipart: file.size > 4 * 1024 * 1024,
-            onUploadProgress: (evt) => {
-              if (kind === "beat") {
-                setAudioProgress(Math.round(evt.percentage));
-              }
-            },
+            multipart: useMultipart,
+            contentType: file.type || undefined,
           });
           uploadedUrl = `/api/media?path=${encodeURIComponent(
             privBlob.pathname
           )}`;
+        } catch {
+          // Fallback in case store is configured as Public
+          const pubBlob = await blobClientUpload(pathname, file, {
+            access: "public",
+            handleUploadUrl: "/api/admin/blob-upload",
+            multipart: useMultipart,
+            contentType: file.type || undefined,
+          });
+          uploadedUrl = pubBlob.url;
         }
       } else {
         const fd = new FormData();
@@ -673,7 +667,7 @@ export default function AdminPage() {
                       <p className="mt-1 text-xs text-white/45 truncate">
                         {uploadingAudio
                           ? audioProgress !== null
-                            ? `Subiendo audio... ${audioProgress}%`
+                            ? `Subiendo audio (${audioProgress} MB)... esperá unos segundos`
                             : "Subiendo audio..."
                           : beatForm.audioUrl ||
                             "Tocá acá para elegir el archivo desde tu compu o celu"}
@@ -688,6 +682,7 @@ export default function AdminPage() {
                       disabled={uploadingAudio}
                       onChange={(e) => {
                         const f = e.target.files?.[0];
+                        e.currentTarget.value = "";
                         if (f) handleFileUpload(f, "beat");
                       }}
                       className="hidden"
@@ -720,6 +715,7 @@ export default function AdminPage() {
                       disabled={uploadingCover}
                       onChange={(e) => {
                         const f = e.target.files?.[0];
+                        e.currentTarget.value = "";
                         if (f) handleFileUpload(f, "cover");
                       }}
                       className="hidden"

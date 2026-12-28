@@ -20,24 +20,10 @@ export async function POST(request: Request) {
           throw new Error("No autorizado.");
         }
         return {
-          allowedContentTypes: [
-            "audio/mpeg",
-            "audio/mp3",
-            "audio/wav",
-            "audio/x-wav",
-            "audio/wave",
-            "audio/flac",
-            "audio/aac",
-            "audio/mp4",
-            "image/jpeg",
-            "image/png",
-            "image/webp",
-          ],
           addRandomSuffix: true,
           maximumSizeInBytes: 150 * 1024 * 1024,
         };
       },
-      onUploadCompleted: async () => {},
     });
 
     return NextResponse.json(jsonResponse);
