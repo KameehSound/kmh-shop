@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { upload as blobClientUpload } from "@vercel/blob/client";
 import { useMarketplace } from "@/components/MarketplaceProvider";
+import { analyzeBeatAudioFile } from "@/lib/audio-analyzer";
 import {
   BEAT_ROOMS_META,
   BEAT_ROOMS_ORDER,
@@ -119,6 +121,12 @@ export default function AdminPage() {
   const [saving, setSaving] = useState(false);
   const [uploadingAudio, setUploadingAudio] = useState(false);
   const [audioProgress, setAudioProgress] = useState<number | null>(null);
+  const [analyzingAudio, setAnalyzingAudio] = useState(false);
+  const [detectedInfo, setDetectedInfo] = useState<string | null>(null);
+  const [lastPublishedBeat, setLastPublishedBeat] = useState<{
+    id: string;
+    title: string;
+  } | null>(null);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
 
@@ -237,10 +245,14 @@ export default function AdminPage() {
     setStatusBanner(null);
 
     try {
-      // Auto-suggest beat title & BPM from audio filename if title is still blank
+      // Auto-suggest beat title & run real audio DSP detection for BPM + Key
       if (kind === "beat") {
         const rawBase = file.name.replace(/\.[^.]+$/, "");
         const bpmMatch = rawBase.match(/\b(\d{2,3})\s*(?:bpm)?\b/i);
+        const explicitFileBpm =
+          bpmMatch && Number(bpmMatch[1]) >= 60 && Number(bpmMatch[1]) <= 240
+            ? Number(bpmMatch[1])
+            : null;
         const cleanTitle = rawBase
           .replace(/\b\d{2,3}\s*(?:bpm)?\b/gi, "")
           .replace(/[-_]+/g, " ")
@@ -249,11 +261,30 @@ export default function AdminPage() {
         setBeatForm((prev) => ({
           ...prev,
           title: prev.title.trim() ? prev.title : cleanTitle || prev.title,
-          bpm:
-            bpmMatch && Number(bpmMatch[1]) >= 60 && Number(bpmMatch[1]) <= 240
-              ? Number(bpmMatch[1])
-              : prev.bpm,
+          bpm: explicitFileBpm ?? prev.bpm,
         }));
+
+        // Run browser Web Audio DSP in parallel with cloud upload
+        setAnalyzingAudio(true);
+        setDetectedInfo(null);
+        analyzeBeatAudioFile(file, beatForm.room)
+          .then((detected) => {
+            const finalBpm = explicitFileBpm ?? detected.bpm;
+            setBeatForm((prev) => ({
+              ...prev,
+              bpm: finalBpm,
+              key: detected.key,
+            }));
+            setDetectedInfo(
+              `Detectado del audio: ${finalBpm} BPM · ${detected.key}`
+            );
+          })
+          .catch(() => {
+            // Keep manual/default values if decoding fails
+          })
+          .finally(() => {
+            setAnalyzingAudio(false);
+          });
       }
 
       let uploadedUrl = "";
@@ -377,6 +408,8 @@ export default function AdminPage() {
     );
 
     if (ok) {
+      setLastPublishedBeat({ id: record.id, title: record.title });
+      setDetectedInfo(null);
       setFormOpen(false);
       setEditingId(null);
       setBeatForm(emptyBeatForm(catalog.licenses, beatForm.room));
@@ -549,6 +582,44 @@ export default function AdminPage() {
       {statusBanner && (
         <div className="mt-5 rounded-[12px] bg-[#1c090c] border border-[#c2021f]/50 px-4 py-3 text-xs text-white">
           {statusBanner}
+        </div>
+      )}
+
+      {lastPublishedBeat && (
+        <div className="mt-4 rounded-[12px] bg-[#141414] border border-white/15 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="min-w-0">
+            <span className="mono-label text-[10px] text-[#ff3b56] block">
+              ENLACE DIRECTO PARA YOUTUBE ({lastPublishedBeat.title.toUpperCase()})
+            </span>
+            <code className="mt-1 block truncate font-mono text-xs text-white select-all">
+              https://www.kameeh.shop/beats/{lastPublishedBeat.id}
+            </code>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                const origin =
+                  typeof window !== "undefined"
+                    ? window.location.origin
+                    : "https://www.kameeh.shop";
+                navigator.clipboard?.writeText(
+                  `${origin}/beats/${lastPublishedBeat.id}`
+                );
+                showToast("Link copiado listo para pegar en YouTube");
+              }}
+              className="btn-crimson px-4 py-2 text-xs cursor-pointer"
+            >
+              🔗 Copiar link para YouTube
+            </button>
+            <Link
+              href={`/beats/${lastPublishedBeat.id}`}
+              target="_blank"
+              className="btn-outline-pill px-3.5 py-2 text-xs"
+            >
+              Abrir ↗
+            </Link>
+          </div>
         </div>
       )}
 
@@ -726,9 +797,20 @@ export default function AdminPage() {
 
               {/* STEP 3: NAME, BPM, KEY & SUBGENRE */}
               <div>
-                <span className="mono-label block text-white/55 mb-2">
-                  3 · DATOS DEL BEAT
-                </span>
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <span className="mono-label text-white/55">
+                    3 · DATOS DEL BEAT
+                  </span>
+                  {analyzingAudio ? (
+                    <span className="rounded-full bg-white/10 px-3 py-0.5 font-mono text-[11px] text-white/80">
+                      🎛️ Detectando BPM y Escala del audio...
+                    </span>
+                  ) : detectedInfo ? (
+                    <span className="rounded-full bg-emerald-500/15 border border-emerald-500/40 px-3 py-0.5 font-mono text-[11px] font-semibold text-emerald-400">
+                      ✓ {detectedInfo}
+                    </span>
+                  ) : null}
+                </div>
                 <div className="grid gap-3.5 sm:grid-cols-4">
                   <div className="sm:col-span-2">
                     <label className="block text-xs text-white/60 mb-1">
@@ -972,9 +1054,13 @@ export default function AdminPage() {
 
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-display-upper font-bold text-white truncate">
+                          <Link
+                            href={`/beats/${beat.id}`}
+                            target="_blank"
+                            className="font-display-upper font-bold text-white truncate hover:underline decoration-[#c2021f] underline-offset-4"
+                          >
                             {beat.title}
-                          </span>
+                          </Link>
                           {beat.soldOut && (
                             <span className="rounded bg-white/15 px-2 py-0.5 text-[10px] font-bold text-white/70">
                               VENDIDO
@@ -988,6 +1074,26 @@ export default function AdminPage() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
+                      {/* 1-Click Copy Direct Beat Link for YouTube */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const origin =
+                            typeof window !== "undefined"
+                              ? window.location.origin
+                              : "https://www.kameeh.shop";
+                          navigator.clipboard?.writeText(
+                            `${origin}/beats/${beat.id}`
+                          );
+                          showToast(
+                            `Link directo de "${beat.title}" copiado para YouTube`
+                          );
+                        }}
+                        className="btn-studio rounded-lg px-3 py-1.5 text-xs font-semibold text-white hover:border-[#c2021f] cursor-pointer"
+                      >
+                        🔗 Copiar link
+                      </button>
+
                       {/* Direct 1-Click Room Switcher Pills */}
                       <div
                         role="group"

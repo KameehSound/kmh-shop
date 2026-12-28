@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
+import Link from "next/link";
 import { type Beat, getBeatLicensePrice } from "@/lib/types";
 import { useMarketplace } from "./MarketplaceProvider";
 
@@ -39,6 +40,7 @@ export function BeatCard({
     seekTo,
     openLicenseModal,
     cart,
+    showToast,
   } = useMarketplace();
 
   const isCurrent = currentBeat?.id === beat.id;
@@ -60,6 +62,15 @@ export function BeatCard({
   }, [beat, catalog.licenses]);
 
   const bars = useMemo(() => generateWaveformBars(beat.id, 34), [beat.id]);
+
+  const handleCopyLink = () => {
+    const origin =
+      typeof window !== "undefined"
+        ? window.location.origin
+        : "https://www.kameeh.shop";
+    navigator.clipboard?.writeText(`${origin}/beats/${beat.id}`);
+    showToast(`Link directo de "${beat.title}" copiado`);
+  };
 
   if (variant === "card") {
     return (
@@ -110,11 +121,27 @@ export function BeatCard({
         </div>
 
         <div className="flex flex-1 flex-col justify-between pt-3.5 px-1 pb-1">
-          <div>
-            <h3 className="font-display-upper text-base font-bold text-white truncate">
-              {beat.title}
-            </h3>
-            <p className="mt-0.5 text-xs text-white/50">{beat.key}</p>
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <h3 className="font-display-upper text-base font-bold text-white truncate">
+                <Link
+                  href={`/beats/${beat.id}`}
+                  className="hover:underline decoration-[#c2021f] underline-offset-4"
+                >
+                  {beat.title}
+                </Link>
+              </h3>
+              <p className="mt-0.5 text-xs text-white/50">{beat.key}</p>
+            </div>
+            <button
+              type="button"
+              onClick={handleCopyLink}
+              title={`Copiar enlace directo de ${beat.title}`}
+              aria-label={`Copiar enlace directo de ${beat.title}`}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/[0.06] border border-white/10 text-xs text-white/60 hover:text-white hover:border-white/30 cursor-pointer transition"
+            >
+              🔗
+            </button>
           </div>
 
           <div className="mt-4 flex items-center justify-between gap-2 pt-3 border-t border-white/[0.08]">
@@ -199,7 +226,12 @@ export function BeatCard({
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <h3 className="font-display-upper truncate text-base font-bold text-white tracking-wide">
-              {beat.title}
+              <Link
+                href={`/beats/${beat.id}`}
+                className="hover:underline decoration-[#c2021f] underline-offset-4"
+              >
+                {beat.title}
+              </Link>
             </h3>
             {beat.exclusiveOnly && (
               <span className="rounded bg-[#c2021f] px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">
@@ -263,35 +295,47 @@ export function BeatCard({
         ))}
       </div>
 
-      {/* Right: License / Buy Button */}
-      <div className="flex items-center justify-between md:justify-end gap-3 pt-2 md:pt-0 border-t md:border-t-0 border-white/[0.08]">
+      {/* Right: Copy Direct Link + License / Buy Button */}
+      <div className="flex items-center justify-between md:justify-end gap-2.5 pt-2 md:pt-0 border-t md:border-t-0 border-white/[0.08]">
         <span className="md:hidden font-mono text-xs text-white/55">
           Desde ${minPrice} {catalog.settings.currencyLabel}
         </span>
 
-        {beat.soldOut ? (
-          <span className="rounded-full bg-white/[0.06] px-4 py-2 text-xs font-medium text-white/40">
-            Vendido
-          </span>
-        ) : (
+        <div className="flex items-center gap-2">
           <button
             type="button"
-            id={`buy-beat-${beat.id}`}
-            onClick={() => openLicenseModal(beat)}
-            className={`px-5 py-2.5 text-xs sm:text-sm font-semibold cursor-pointer transition whitespace-nowrap ${
-              inCartLicense
-                ? "rounded-full bg-white text-black"
-                : "btn-crimson"
-            }`}
+            onClick={handleCopyLink}
+            title={`Copiar enlace directo de ${beat.title}`}
+            aria-label={`Copiar enlace directo de ${beat.title}`}
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/[0.06] border border-white/12 text-xs text-white/65 hover:text-white hover:border-white/30 cursor-pointer transition"
           >
-            {inCartLicense
-              ? `✓ ${inCartLicense.shortName} ($${getBeatLicensePrice(
-                  beat,
-                  inCartLicense
-                )})`
-              : `+ $${minPrice}`}
+            🔗
           </button>
-        )}
+
+          {beat.soldOut ? (
+            <span className="rounded-full bg-white/[0.06] px-4 py-2 text-xs font-medium text-white/40">
+              Vendido
+            </span>
+          ) : (
+            <button
+              type="button"
+              id={`buy-beat-${beat.id}`}
+              onClick={() => openLicenseModal(beat)}
+              className={`px-5 py-2.5 text-xs sm:text-sm font-semibold cursor-pointer transition whitespace-nowrap ${
+                inCartLicense
+                  ? "rounded-full bg-white text-black"
+                  : "btn-crimson"
+              }`}
+            >
+              {inCartLicense
+                ? `✓ ${inCartLicense.shortName} ($${getBeatLicensePrice(
+                    beat,
+                    inCartLicense
+                  )})`
+                : `+ $${minPrice}`}
+            </button>
+          )}
+        </div>
       </div>
     </article>
   );
